@@ -21,7 +21,8 @@ The C47 firmware is slower with one big program (every RTN and every jump to a :
 start, DEVELOPMENT notes of v2.2.0's withdrawal): tests/test_one47.py compares the screens and the CPU time with
 the 26 programs of the same source (build/dev/next/) in c47sim and the firmware simulator.
 
-  python3 tools/build_one47.py
+  python3 tools/build_one47.py         build/dev/one/    routines named :SUNA: ...
+  python3 tools/build_one47.py --n     build/dev/one_n/  routines keep the release labels: :N15: ...
 """
 import os, re, shutil, subprocess, sys
 
@@ -32,7 +33,8 @@ import build_struct_src as B                                                  # 
 import local_labels as LL                                                     # noqa: E402
 import c47struct as C                                                         # noqa: E402
 
-OUT = os.path.join(ROOT, 'build', 'dev', 'one')
+NUM = '--n' in sys.argv          # --n: the routines keep their release labels, LBL "N15" -> LBL :N15: (build/dev/one_n/)
+OUT = os.path.join(ROOT, 'build', 'dev', 'one_n' if NUM else 'one')
 MAIN = 'ALMA47'
 
 
@@ -40,7 +42,7 @@ def names():
     """N.. -> the routine's original name (build_struct_src.LABELS), all different and at most 7 characters."""
     N = {g: n for g, (n, _) in B.LABELS.items() if g != 'NAV'}
     assert len(set(N.values())) == len(N) and all(len(n) <= 7 for n in N.values())
-    return N
+    return {g: g for g in N} if NUM else N
 
 
 def listing():
@@ -71,8 +73,10 @@ def labels_file(M):
     out = ['ALMA47 (one program, local labels) - DEV build of programs_struct/next/ (tools/build_one47.py)',
            '=' * 78,
            'ALMA47 is ONE program: its only global label is ALMA47. Every routine is a local label with its',
-           'original name (:SUNA:, :MOO2: ...); the release (26 programs) calls it by a numbered global label (N15 ...),',
-           'given here next to it. A local label can only be called from inside ALMA47: XEQ :SUNA: from the keyboard',
+           ('label of the release, made local (:N15: ...); the release (26 programs) calls it by the global label "N15".'
+            if NUM else
+            'original name (:SUNA:, :MOO2: ...); the release (26 programs) calls it by a numbered global label (N15 ...),'),
+           'given here next to it. A local label can only be called from inside ALMA47: XEQ :%s: from the keyboard' % ('N15' if NUM else 'SUNA'),
            'or from another program is "no local label". The numbered labels 01-99 are inside the routines; a number',
            'can stand in several routines (the C47 finds the first one after the jump, else the first in the program).',
            '',
@@ -107,8 +111,8 @@ def main():
     write(os.path.join(OUT, 'ALMA47.txt'), M)
     write(os.path.join(OUT, 'ALMA47_LABELS.txt'), labels_file(M))
     nlab = sum(1 for l in M if l.startswith('LBL '))
-    print('build/dev/one/ALMA47.txt: %d steps, %d labels (%d named), one END' %
-          (len(M), nlab, sum(1 for l in M if l.startswith('LBL :'))))
+    print('build/dev/%s/ALMA47.txt: %d steps, %d labels (%d named), one END' %
+          (os.path.basename(OUT), len(M), nlab, sum(1 for l in M if l.startswith('LBL :'))))
     if shutil.which('rejig'):
         f = os.path.join(OUT, 'ALMA47.txt')
         r = subprocess.run(['rejig', '--validate=r47', '-o', f[:-4] + '.p47', f], capture_output=True, text=True)

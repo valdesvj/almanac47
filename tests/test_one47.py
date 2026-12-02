@@ -16,7 +16,7 @@ same source (build/dev/next/ALMA47.txt, tools/build_next.py) in python/c47sim.py
 The key waits are replaced in a test copy by SNAP and the next key (tests/test_fw_c47.py testcopy); in the firmware
 the clock (Date→ⅅ, Time→ℸ) by the stored DATE and UTC, so both programs run at the same time.
 
-  python3 tests/test_one47.py [n]    (n random cases, default 8)  C47SIM=/path/to/c47 (default ~/.cache/c47fw/c47)
+  python3 tests/test_one47.py [n] [--n]    (n random cases, default 8; --n: build/dev/one_n/, the :N15: labels)  C47SIM=/path/to/c47 (default ~/.cache/c47fw/c47)
 """
 import os, re, resource, shutil, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -145,7 +145,7 @@ def firmware():
 
 def main():
     listing()
-    screens(int(sys.argv[1]) if len(sys.argv) > 1 else 8)
+    screens(int(next((a for a in sys.argv[1:] if a.isdigit()), 8)))
     firmware()
     print('ALL PASSED' if not BAD else '%d FAILED' % len(BAD))
     return 1 if BAD else 0
