@@ -70,9 +70,12 @@ def moon47(n, where, start, keys, extra):
 # ------------------------------------------------------------------ Free42 (DM42 / DM42n)
 def free42():
     F = lambda n: os.path.join(DOCS, 'free42', 'F42_%s.png' % n)
-    S = [P('Almanac 47 for Free42 v2.4.0', title),
-         P('SwissMicros DM42 / DM42n with the stock (Free42) firmware — user manual — version 2.4.0 (the programs of 2.1.0 Supercharger, your stack kept, UT / LT on +/-, TZ asked first)', sub), Spacer(1, 6),
-         P('What is new in v2.4.0 "Here and Now"', h2)] + B([
+    S = [P('Almanac 47 for Free42 v2.5.0', title),
+         P('SwissMicros DM42 / DM42n with the stock (Free42) firmware — user manual — version 2.5.0 (the programs of 2.1.0 Supercharger, your stack kept, UT / LT on +/-, TZ asked first)', sub), Spacer(1, 6),
+         P('What is new in v2.5.0 "One End"', h2)] + B([
+        'The Free42 programs are those of v2.4.0. v2.5.0 makes the C47 / R47 ALMA47 a single program (one END, '
+        'deleted with all its labels at once); NAVFULL, NAVLITTLE and MOON47 here are unchanged.',
+        '<b>From v2.4.0 "Here and Now":</b>',
         '<b>Here and now with R/S.</b> NAV asks your time zone <b>TZ</b> first (hours east, −5 for UTC−5; R/S keeps the '
         'last one), then offers the calculator\'s date and time as UT (TIME − TZ, the date moved a day by DATE+ when UT '
         'is on another day) and your last LAT / LON: R/S five times = the sky now. Before any position is stored LAT and '

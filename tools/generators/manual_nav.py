@@ -1,4 +1,4 @@
-# manual_nav.py - part 1 of the user manual: using ALMA47 on the C47 / R47 (v2.4.0, the STRUCT build), the views,
+# manual_nav.py - part 1 of the user manual: using ALMA47 on the C47 / R47 (v2.5.0, the STRUCT build, one program), the views,
 # the labels, MOON47.
 # Run through build_manual.py (exec): uses its S, P, B, styles, tables, DOCS and ROOT.
 import re as _re
@@ -7,8 +7,8 @@ import build_struct_src as _B
 import build_release_c47 as _R
 
 C47DOCS = os.path.join(DOCS, 'c47')                 # the screens of v2.3.0 (c47_struct_shots.py --next)
-VERSION = '2.4.0'                                   # v2.4.0: TZ asked first, the clock's date and time (tools/build_release_v240.py)
-NAME = 'Here and Now'
+VERSION = '2.5.0'                                   # v2.5.0: ALMA47 one program, the global labels kept (tools/build_release_v250.py)
+NAME = 'One End'
 
 
 def img(name, frac=0.49, where=None):
@@ -30,15 +30,23 @@ S += [P('Almanac 47 v%s' % VERSION, title),
       P('Celestial navigation on the SwissMicros C47 / R47 — user manual — version %s (%s)' % (VERSION, NAME), sub),
       Spacer(1, 6),
       P('What is new in v%s "%s"' % (VERSION, NAME), h2)] + B([
-      '<b>Here and now with R/S.</b> ALMA47 asks your time zone <b>TZ</b> first (hours east, −5 for UTC−5; R/S keeps '
-      'the last one), then offers the calculator\'s own date and time, turned into UT (UT = clock − TZ), as DATE and '
-      'UTC, and your last position as LAT and LON: R/S five times = the sky now, where you are (section 3).',
-      'Before any position is stored, LAT and LON start at Medellín, Colombia (6° 13.9′ N, 75° 35.4′ W), a little '
-      'present from the author\'s town; once you give yours, ALMA47 keeps it.',
-      'The same on every build: NAVLITTLE on the old DM42 and NAVFULL / NAVLITTLE on Free42 ask TZ first too.',
-      '<b>From v2.3.0 "Local Time":</b> +/- shows every time in UT or LT = UT + TZ, the header of every view shows the '
-      'date and time, the view\'s name and the position; MOON47\'s south view is on <b>0</b>.',
-      'Everything else as v2.3.0: the same results and the same pages.']) + [
+      '<b>One program, one END.</b> ALMA47 is now a single program instead of 27. Its routines keep their global labels '
+      '<b>N01, N02 …</b> (XEQ "N15" works as before) and each still ends with RTN, so a routine called from the keyboard '
+      'stops there. <b>GTO "ALMA47", DELP</b> deletes ALMA47 and every one of its labels at once: nothing is left behind '
+      'in the program and label menus (section 7).',
+      'Inside, the local labels of the old programs are numbered again for the one program (00–99, A, B); the comments '
+      'of ALMA47.p47u give the old number where it changed. 28 606 bytes, 46 fewer than v2.4.0.',
+      'The cost: about <b>45 % more CPU time</b> than the 27 programs of v2.4.0 (measured in the firmware\'s PC simulator), because '
+      'the C47 walks the steps from the start of the program at each RTN and each jump to a global label (section 6).',
+      '<b>From v2.4.0 "Here and Now":</b> ALMA47 asks your time zone <b>TZ</b> first, then offers the calculator\'s own '
+      'date and time as UT and your last position (Medellín, 6° 13.9′ N, 75° 35.4′ W, before you give one): R/S five '
+      'times = the sky now (section 3). <b>From v2.3.0 "Local Time":</b> +/- shows every time in UT or LT = UT + TZ; the '
+      'header of every view shows the date and time, the view\'s name and the position.',
+      '<b>Updating from v2.4.0:</b> delete the old ALMA47 first — it is 27 programs: ALMA47 and each N-program (GTO "N01", '
+      'DELP …), or CLPALL if you keep no other program. Two copies of a global label would mix the old and the new '
+      'routines. The matrices of NAVINIT stay: no need to run NAVINIT again.',
+      'NAVLITTLE (the old DM42), MOON47 and the Free42 programs are those of v2.4.0.',
+      'Everything else as v2.4.0: the same results and the same pages.']) + [
       Spacer(1, 4),
       P('Almanac 47 puts an almanac page on the C47: GHA, declination, Hc and Zn of the Sun, the Moon, the planets and '
         'the navigation stars for your DR and time, sunrise, sunset, twilight and the Moon\'s phase, with horizon charts of '
@@ -47,7 +55,7 @@ S += [P('Almanac 47 v%s' % VERSION, title),
         'C47\'s structured programming commands — IF … ELSE … ENDIF, DO … WHILE … ENDDO, REPEAT … UNTIL — and has no GTO '
         'at all; Free42, Plus42, the DM42 and HP-42S firmware do not have these commands. It carries all the speed work '
         'done since v2.1.0: the same pages, drawn with far fewer steps (section 6). <b>Free42 / Plus42 / DM42 with the '
-        'stock firmware:</b> the zip Almanac47_Free42_DM42_v2.4.0.zip (the programs of v2.1.0, keeping your stack, UT / LT on +/-, TZ asked first) and '
+        'stock firmware:</b> the zip Almanac47_Free42_DM42_v2.5.0.zip (the programs of v2.1.0, keeping your stack, UT / LT on +/-, TZ asked first) and '
         'its manual, Almanac47_Free42_Manual.pdf.'),
       P('<b>New in v2.2.1:</b> ALMA47 and MOON47 give you back your stack (X … D of the 8 levels) and LASTx when they '
         'end, and use only part of the numbered registers (ALMA47 R07–R98, MOON47 R07–R65; the others stay yours). On '
@@ -64,8 +72,9 @@ S += [P('Almanac 47 v%s' % VERSION, title),
       P('1. What to load', h2),
       prose_tbl([
           ['File', 'What it is'],
-          ['ALMA47', 'the programs that stay on the calculator: the menu and every view. On the calculator only ALMA47 '
-                     'has a name; its routines are N01, N02 … (section 7)'],
+          ['ALMA47', 'the program that stays on the calculator: the menu and every view, ONE program. Only ALMA47 '
+                     'has a name; its routines are the global labels N01, N02 … (section 7). GTO "ALMA47", DELP '
+                     'deletes it and all its labels'],
           ['NAVINIT_FAST', 'the program NAVINIT: builds the matrices of a series fitted to 2026–2030 (smaller and faster)'],
           ['NAVINIT_FULL', 'the program NAVINIT: builds the matrices of the full series, valid 2000–2050 (VSOP87 and Meeus, '
                            'about twice the memory). Load NAVINIT_FAST <i>or</i> NAVINIT_FULL'],
@@ -74,7 +83,7 @@ S += [P('Almanac 47 v%s' % VERSION, title),
           ['p47u/', 'the same programs as rejig sources (.p47u) with comments, for the PROGRAMS folder of the C47']],
           [32 * mm, 148 * mm]),
       P('Each comes as .p47 (load it as it is) and as .txt (the listing). The old DM42 with the C47 firmware (64 KiB) has '
-        'its own zip with NAVLITTLE (section 9). The almanac tables (TBL) of earlier versions are not part of v2.2 / v2.3 '
+        'its own zip with NAVLITTLE (section 9). The almanac tables (TBL) of earlier versions are not part of v2.2 – v2.5 '
         '(they stay in the repository).', small),
       P('2. First start', h2)] + B([
       'The C47 needs a firmware with <b>ATEXT</b>, <b>GRFNT</b> and the <b>STRUCT</b> commands: 00.109.05.00a0.ALPHA '
@@ -193,12 +202,17 @@ S += [P('6. Speed and memory', h2)] + B([
       'AGRAPH, the header text kept for the run, the text routines written in place where they are called most;',
       '— <b>calculation:</b> Hc and Zn with four trigonometric functions, the equator of the charts a whole column at a '
       'time (M.GETM / M.PUTM), the star order as a matrix (SBR), whole numbers into text with one αIP.',
-      'ALMA47 is 27.2 KB (8 734 steps; v2.1.0\'s NAVFULL 24.2 KB): the unrolled loops and the code written in place '
+      'ALMA47 is 27.9 KB (9 144 steps; v2.1.0\'s NAVFULL 24.2 KB): the unrolled loops and the code written in place '
       'make it bigger, for speed. MOON47 is 4.5 KB. NAVINIT while it is loaded: FAST 28.5 KB, FULL 57.8 KB; the '
       'matrices FAST about 55 KB, FULL about 95 KB.',
       '<b>Accuracy, checked in the C47 firmware itself</b> (its PC simulator) against JPL DE421 with ERFA, 20 random '
       'instants and places each for FULL (2000–2050) and FAST (2026–2030): Sun within 0.02′, Moon 0.10′, planets 0.05′, '
       'stars 0.003′, Hc and Zn 0.08′ — the same as v2.1.0.',
+      '<b>v2.5.0, one program:</b> the 27 programs of v2.4.0 became one, so that ALMA47 is deleted with all its labels at once. '
+      'That costs time: in one program each RTN, and each XEQ of a global label, walks the steps from the start of the '
+      'whole program, not of a small one. In the firmware\'s PC simulator (CPU time, the pauses left out) ALMANAC takes '
+      '51 % more, SPLIT 45 %, SKY 28 %, ANIM 43 %, ALLSKY 48 %, INFO 21 %, ALMANAC with its arrows 68 %: about 45 % '
+      'over all the pages. The screens and the registers are the same.',
       'History: v2.0.0 was faster and smaller than v1.1 (Horner\'s method, n-vectors, the nutation as matrix products, '
       'counted loops); v2.1.0 (Supercharger) the cos and sin of each series as one complex eˣ, Hc and Zn from the '
       'body\'s direction vector. Details of every step: OPTIMIZATIONS.md.',
@@ -211,10 +225,13 @@ S += [P('6. Speed and memory', h2)] + B([
 _L = _B.build()
 _glob = [l[5:-1] for l in _L if l.startswith('LBL "')]
 S += [PageBreak(), P('7. Inside ALMA47: the labels', h2),
-      P('ALMA47 is 26 programs. Only the first has a name, ALMA47; each of the others starts with a numbered global label, '
-        'N01, N02 … (so the names do not clash with yours), and its routines are local labels 01, 02 … The numbers are '
-        'those of earlier versions: a number missing below belongs to a routine that is gone. The comments of ALMA47.p47u '
-        'say what every routine does; the source is programs_struct/ in the repository (one file per program, indented).'),
+      P('ALMA47 is <b>one program</b> (one END). Its name is ALMA47; its routines start with a numbered global label, '
+        'N01, N02 … (so the names do not clash with yours), and inside them the jumps go to local labels 00–99, A, B. '
+        '<b>GTO "ALMA47", DELP</b> deletes the program with every one of these labels. Each routine ends with RTN: called '
+        'from the keyboard it stops there. The numbers are those of earlier versions: a number missing below belongs to a '
+        'routine that is gone. The comments of ALMA47.p47u say what every routine does (with the old number of a local '
+        'label that changed); the source is programs_struct/ in the repository (one file per routine group, indented; '
+        'tools/build_next.py joins them into the one program).'),
       P('Routines you can call yourself', h3),
       P('Run ALMA47 with your date, time and DR, then leave it with <b>EXIT</b> (or R/S), not with 0 — 0 clears the '
         'registers. These routines read the numbers ALMA47 stores in R43–R98 when it starts (the table at the end of '
@@ -265,7 +282,7 @@ S += [PageBreak(), P('8. MOON47: the Moon phase', h2),
       'looking for labels and returns. Its work matrices M7T, M7C, M7A, M7V, M7W are set to 0 at the end (TZ stays).',
       '<b>v2.2.1:</b> MOON47 gives you back your stack (X … D) and LASTx when it ends (LocR 9, STOS R.00 / RCLS R.00, as '
       'ALMA47) and your stack size; it uses the registers R07–R65 and clears only those: R00–R06 and R66–R99 stay yours.',
-      '<b>v2.3.0:</b> +/- UT or LT; the south view moved to 0. v2.4.0: MOON47 unchanged (it reads the clock and TZ).',
+      '<b>v2.3.0:</b> +/- UT or LT; the south view moved to 0. v2.4.0, v2.5.0: MOON47 unchanged (it reads the clock and TZ).',
       'Free42 (MOON47.raw: your stack kept, +/- UT / LT), the old DM42, the NumWorks and the HP Prime have their own MOON47 '
       'with the same page: see their manuals.'])
 
@@ -276,7 +293,7 @@ S += [P('9. NAVLITTLE: the old DM42 with the C47 firmware', h2),
         '(the program ALMA47) with its own reduced <b>NAVINIT_LITTLE</b> (only the Sun series, valid 2000–2050, the '
         'nutation and the stars: 8.7 KB instead of 28.5 or 57.8 KB) and a <b>MOON47</b> of its own. No menu: the '
         'ALMANAC page straight after the inputs (the Moon and planet rows taken by the next stars), ▲ / ▼ one hour later / '
-        'earlier, 9 SNAP, +/- UT or LT (as ALMA47), + ends. They are in their own zip, Almanac47_DM42_C47firmware_v2.4.0.zip, '
+        'earlier, 9 SNAP, +/- UT or LT (as ALMA47), + ends. They are in their own zip, Almanac47_DM42_C47firmware_v2.5.0.zip, '
         'with README_DM42.txt.'),
       prose_tbl([['Firmware', 'ATEXT', 'GRFNT', 'STRUCT'],
                  ['00.109.05.00a0.ALPHA or later: C47, R47, DM42n', 'in', 'in', 'in (255 a series per program)'],

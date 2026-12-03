@@ -36,9 +36,11 @@ named matrices (the data from NAVINIT and the cache ALMC) and the variables DATE
 uses some named work variables while it runs. Memory: ALMA47 about 27 KB; the data about 55 KB (FAST) or 95 KB (FULL).
 
 ---- Programs and labels ----
-ALMA47 is one file of 27 programs: the menu ALMA47 and 26 routines named N01 ... N98. Inside each program every
-routine is a local label; the N names are global only because a C47 program can hold at most 100 local labels and
-Almanac 47 has about 370 (the N-numbers are listed in ALMA47_LABELS.txt of the release: you can call the Sun,
-Moon, planet and sight-reduction routines yourself after leaving with EXIT). Written with the STRUCT commands
-(IF / ELSE / ENDIF, DO / WHILE / ENDDO, REPEAT / UNTIL, no GTO), ATEXT, GRFNT, AGRAPH, PIXEL and the matrix
-functions; it needs a C47 / R47 firmware with them (00.109.05.00a0.ALPHA of 5 Oct 2026 or later).
+ALMA47 is ONE program (one END): the menu ALMA47 and 56 routines with global labels N01 ... N98. Delete
+ALMA47 (GTO ALMA47, DELP) and every one of its labels goes with it. Inside, the routines use local labels 00-99, A, B (a
+number can serve several routines: the C47 finds the first one after the jump). The N-numbers are listed in
+ALMA47_LABELS.txt of the release: you can call the Sun, Moon, planet and sight-reduction routines yourself
+after leaving with EXIT; each ends with RTN and stops there. One program costs time: about 45 % more CPU
+than the 27 programs of v2.4.0 (each RTN walks the steps from the start of the program). Written with the
+STRUCT commands (IF / ELSE / ENDIF, DO / WHILE / ENDDO, REPEAT / UNTIL, no GTO), ATEXT, GRFNT, AGRAPH, PIXEL and
+the matrix functions; it needs a C47 / R47 firmware with them (00.109.05.00a0.ALPHA of 5 Oct 2026 or later).

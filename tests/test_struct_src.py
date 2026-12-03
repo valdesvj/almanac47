@@ -321,11 +321,13 @@ def next_version(n):
     import build_next as NX
     print('== programs_struct/next/ (the next version, build/dev/next/)')
     L = B.build_next()
-    ok(NX.listing() == lines(os.path.join(NX.OUT, 'ALMA47.txt')) == ['LBL "ALMA47"'] + L[1:],
-       'build/dev/next/ALMA47.txt is the build of programs_struct/next/ (NAV named ALMA47)')
+    ok(NX.programs() == ['LBL "ALMA47"'] + L[1:] and NX.listing() == NX.one(NX.programs())
+       == lines(os.path.join(NX.OUT, 'ALMA47.txt')),
+       'build/dev/next/ALMA47.txt is the build of programs_struct/next/ (NAV named ALMA47), as one program (v2.5.0: '
+       'tests/test_v250.py; the pages below are those of the programs)')
     P = [l.split(';')[0].strip() for l in open(os.path.join(NX.OUT, 'ALMA47.p47u'), encoding='utf-8').read().split('\n')
          if l.strip() and not l.startswith('@')]
-    ok(P == ['LBL "ALMA47"'] + L[1:], 'build/dev/next/ALMA47.p47u: the same steps, the comments after ;')
+    ok(P == NX.listing(), 'build/dev/next/ALMA47.p47u: the same steps, the comments after ;')
     st = B.stats(L)
     print('  %d steps (v2.2.0 %d), %d labels, IF %d, DO %d, REPEAT %d, GTO %d'
           % (st['steps'], len(B.build()), st['labels'], st['IF'], st['DO'], st['REPEAT'], st['GTO']))

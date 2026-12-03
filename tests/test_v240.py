@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""test_v240.py - the v2.4.0 release folder (build/v2.4.0/, tools/build_release_v240.py) is the next version:
+"""test_v240.py - the v2.4.0 release folder (build/v2.4.0/, tools/build_release_v240.py) as released: its files are those
+of the tag v2.4.0 (until v2.5.0 this test compared them with the next version, now tests/test_v250.py). Was:
   c47/     ALMA47.txt = LBL "ALMA47" + build_struct_src.build_next()[1:]; MOON47.txt, p47u/ = build/dev/next/'s;
            the p47u headers say Version 2.4.0; QUICKSTART and the labels file say v2.4.0 and the five prompts
   dm42/    NAVLITTLE.txt and MOON47.txt = build/dev/next/dm42/'s; README says v2.4.0
@@ -43,17 +44,15 @@ def has(L, seq):
 
 
 def main():
-    print('== build/v2.4.0/ is the next version')
-    L = B.build_next()
+    print('== build/v2.4.0/ as released (tag v2.4.0; the next version moved on to v2.5.0: tests/test_v250.py)')
+    import subprocess
+    for a in ('c47/ALMA47.txt', 'c47/ALMA47_LABELS.txt', 'c47/MOON47.txt', 'c47/QUICKSTART.txt', 'c47/p47u/ALMA47.p47u',
+              'c47/p47u/MOON47.p47u', 'r47/ALMA47.txt', 'r47/p47u/ALMA47.p47u', 'r47/QUICKSTART.txt', 'r47/README_R47.txt',
+              'dm42/NAVLITTLE.txt', 'dm42/MOON47.txt', 'dm42/README_DM42.txt', 'free42/NAVFULL.txt', 'free42/NAVLITTLE.txt',
+              'free42/MOON47.txt', 'free42/NAVFULL.raw', 'free42/NAVLITTLE.raw', 'free42/MOON47.raw', 'free42/README_F42.txt'):
+        r = subprocess.run(['git', 'show', 'v2.4.0:build/v2.4.0/' + a], cwd=ROOT, capture_output=True)
+        ok(r.returncode == 0 and r.stdout == open(os.path.join(REL, a), 'rb').read(), '%s = the tag v2.4.0' % a)
     A = lines(os.path.join(REL, 'c47', 'ALMA47.txt'))
-    ok(A == ['LBL "ALMA47"'] + L[1:], 'c47/ALMA47.txt: the next build, %d steps' % len(L))
-    for a, b in (('c47/MOON47.txt', 'MOON47.txt'), ('c47/p47u/ALMA47.p47u', 'ALMA47.p47u'),
-                 ('c47/p47u/MOON47.p47u', 'MOON47.p47u'), ('dm42/NAVLITTLE.txt', 'dm42/ALMA47.txt'),
-                 ('dm42/MOON47.txt', 'dm42/MOON47.txt'), ('free42/NAVFULL.txt', 'free42/NAVFULL.txt'),
-                 ('free42/NAVLITTLE.txt', 'free42/NAVLITTLE.txt'), ('free42/MOON47.txt', 'free42/MOON47.txt'),
-                 ('free42/NAVFULL.raw', 'free42/NAVFULL.raw'), ('free42/NAVLITTLE.raw', 'free42/NAVLITTLE.raw'),
-                 ('free42/MOON47.raw', 'free42/MOON47.raw')):
-        ok(same(os.path.join(REL, a), os.path.join(NEXT, b)), '%s = build/dev/next/%s' % (a, b))
     ok(lines(os.path.join(REL, 'r47', 'ALMA47.txt')) == R4.r47(A), 'r47/ALMA47.txt: the C47 one with the R47 arrows')
     c47 = ['"TZ HOURS  W -"', 'INPUT "TZ"', 'CLSTK', 'Date→ⅅ', 'Time→ℸ', 'ⅅℸ→J', 'RCL "TZ"', '24', '÷', '-', 'J→ⅅℸ']
     med = ['6.139', 'STO "LAT"', '-75.354', 'STO "LON"']
@@ -77,8 +76,6 @@ def main():
         t = text(REL, d, f)
         ok('v2.4.0' in t and 'Medellin' in t and 'TZ' in t, '%s/%s: the v2.4.0 note' % (d, f))
     ok('# Almanac 47 v2.4.0 "Here and Now"' in text(ROOT, 'RELEASE_NOTES_v2.4.0.md'), 'RELEASE_NOTES_v2.4.0.md')
-    ok("VERSION = '2.4.0'" in text(ROOT, 'tools', 'generators', 'manual_nav.py')
-       and 'version 2.4.0' in text(ROOT, 'tools', 'generators', 'build_port_manuals.py'), 'the manuals: v2.4.0')
     print('%d failed' % bad if bad else 'ALL OK')
     return bad
 

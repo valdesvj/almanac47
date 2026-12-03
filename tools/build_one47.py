@@ -19,7 +19,7 @@ build_struct_src.py build_next, programs_struct/next/). Here they are one progra
 
 The C47 firmware is slower with one big program (every RTN and every jump to a :name: walks the program from its
 start, DEVELOPMENT notes of v2.2.0's withdrawal): tests/test_one47.py compares the screens and the CPU time with
-the 26 programs of the same source (build/dev/next/) in c47sim and the firmware simulator.
+the 26 programs of the same source (build_next.programs()) in c47sim and the firmware simulator.
 
   python3 tools/build_one47.py
 """

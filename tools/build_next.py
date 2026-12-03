@@ -29,6 +29,7 @@ sys.path[:0] = [HERE]
 import c47struct as C                                                         # noqa: E402
 import build_struct_src as B                                                  # noqa: E402
 import build_forum as F                                                       # noqa: E402
+import local_labels as LL                                                     # noqa: E402
 
 OUT = os.path.join(ROOT, 'build', 'dev', 'next')
 MAIN = 'ALMA47'
@@ -36,7 +37,7 @@ COL = 40
 
 HEAD = """@ Index:   Celestial navigation almanac, sky charts, sight reduction
 @ Author:  Victor Valdes
-@ Version: 2.4.0
+@ Version: 2.5.0
 @ Source:  https://github.com/valdesvj/almanac47
 @ Tested:  C47 simulator (python/c47sim.py): every view pixel for pixel v2.2.0 but the new header, the stack and LASTx
 @ Tested:  kept, R00-R06 / R99 kept, keys 1-8 on ALMANAC and SPLIT give the bodies of the PC almanac (python/native)
@@ -47,6 +48,10 @@ HEAD = """@ Index:   Celestial navigation almanac, sky charts, sight reduction
 @
 @@NARRATIVE@@
 @ ---- Technical notes ----
+@ 2.5.0: ONE program (one END): the routines keep their global labels N01 ... (XEQ 'N15' as before), the old
+@   inner ENDs are RTNs and the local labels are renumbered for the one program (a comment 'CALC 05 (now 37)'
+@   gives the old number). Deleting ALMA47 deletes every label of it. About 45 % more CPU time than the 27
+@   programs of 2.4.0 (each RTN and each jump to a global label walks the steps from the program's start).
 @ As ALMA47 v2.2.0, and:
 @   - your stack (X ... D with the 8-level stack) and LASTx are as before XEQ 'ALMA47' when it ends: saved with
 @     LocR 9 / STOS R.00 (LASTx in R.08) and given back with RCLS R.00, the trick from the SwissMicros forum;
@@ -65,7 +70,7 @@ HEAD = """@ Index:   Celestial navigation almanac, sky charts, sight reduction
 
 MOON_HEAD = """@ Index:   Moon phase, age and the next phases
 @ Author:  Victor Valdes
-@ Version: 2.4.0
+@ Version: 2.5.0
 @ Source:  https://github.com/valdesvj/almanac47
 @ Tested:  C47 simulator (python/c47sim.py) only: the page pixel for pixel v2.2.0 (16 dates 2000-2050, time zones,
 @ Tested:  north and south), the stack (4 levels) and LASTx kept, R00-R06 / R66-R99 kept, R07-R65 cleared
@@ -74,7 +79,7 @@ MOON_HEAD = """@ Index:   Moon phase, age and the next phases
 @
 @@NARRATIVE@@
 @ ---- Technical notes ----
-@ 2.4.0: unchanged. 2.3.0: +/- UT or LT. 2.2.2: the disc drawn with two AGRAPH words a column (the outline and the lit part merged, each half one word
+@ 2.5.0, 2.4.0: unchanged. 2.3.0: +/- UT or LT. 2.2.2: the disc drawn with two AGRAPH words a column (the outline and the lit part merged, each half one word
 @ 2^(b+1) - 2^a): the page in about 21 000 steps instead of 30 000 (3.6 s instead of 5.1 s), the same pixels.
 @ As MOON47 v2.2.0, and:
 @   - your stack (X ... D with the 8-level stack) and LASTx are as before XEQ 'MOON47' when it ends (LocR 9,
@@ -97,10 +102,23 @@ def moon():
     return M, F.commented(com)
 
 
-def listing():
+def programs():
+    """ALMA47 as the programs of the source (one END each, v2.4.0 and before): NAV named ALMA47."""
     L = B.build_next()
     assert L[0] == 'LBL "NAV"' and not any('"NAV"' in l for l in L[1:])
     return ['LBL "%s"' % MAIN] + L[1:]
+
+
+def one(L):
+    """The programs of L as ONE program (v2.5.0): each inner END an RTN (none after an RTN), the local labels of the old
+    programs renumbered for the one program (tools/local_labels.py), every global label kept with its name (ALMA47,
+    N01 ...). Deleting ALMA47 deletes them all."""
+    keep = {l[5:-1] for l in L if l.startswith('LBL "')}
+    return LL.convert(L, keep=keep)
+
+
+def listing():
+    return one(programs())
 
 
 def source(L):
@@ -139,9 +157,10 @@ def next_blocks(blocks):
     return out
 
 
-def full(L):
-    """ALMA47's steps with the comments of build_struct_src.commented (every program, routine and table; the
-    next version's programs, PICK among them), after ';' as build_forum's; the main label's line as source()'s."""
+def full_programs(L):
+    """The programs' steps (programs()) with the comments of build_struct_src.commented (every program, routine and
+    table; the next version's programs, PICK among them), after ';' as build_forum's; the main label's line as
+    source()'s."""
     import struct_comments as SC
     old, blocks = B.ORDER, SC.BLOCKS['NAV']
     B.ORDER = B.NEXT_ORDER
@@ -155,6 +174,67 @@ def full(L):
         out.pop(0)
     out[0] = source(L)[0]
     assert [l.split(';')[0].strip() for l in out if l.strip()] == L
+    return out
+
+
+JUMP = re.compile(r'(LBL|XEQ|GTO) (\d\d|[A-La-l])$')
+
+
+def full(M):
+    """ALMA47 as one program (M = listing()) with the comments of the programs (full_programs()): each step takes the
+    comment of its step in the programs (difflib, the local labels and jumps compared without their number, END as
+    RTN; PLN3's table that one() moves to the end of its routine found by its steps). A label with another number in
+    the one program says the old one: "CALC 05 (now 37): ...". A blank line before each old program."""
+    import difflib
+    P = full_programs(programs())
+    src = [(i, l) for i, l in enumerate(P) if l.strip()]
+    code = [l.split(';')[0].strip() for _, l in src]
+    # the END after an RTN or a GTO is gone in M (local_labels.merge): drop it here too, so the RTN keeps its comment
+    drop = {k for k, c in enumerate(code) if c == 'END' and k + 1 < len(code) and (code[k - 1] == 'RTN' or code[k - 1].startswith('GTO '))
+            and not LL.is_test(code[k - 2])}
+    keyof = lambda c: JUMP.match(c).group(1) + ' #' if JUMP.match(c) else ('RTN' if c == 'END' else c)
+    idx = [k for k in range(len(code)) if k not in drop]
+    a, b = [keyof(code[k]) for k in idx], [keyof(c) for c in M]
+    at = [None] * len(M)                                            # M's step -> index in src
+    ops = difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes()
+    for tag, i1, i2, j1, j2 in ops:
+        if tag == 'equal':
+            for k in range(i2 - i1):
+                at[j1 + k] = idx[i1 + k]
+    gone = [(i1, i2) for tag, i1, i2, _, _ in ops if tag in ('delete', 'replace')]
+    for tag, i1, i2, j1, j2 in ops:                                 # a block moved: the same steps deleted elsewhere
+        if tag not in ('insert', 'replace'):
+            continue
+        n = j2 - j1
+        while n > 0 and at[j1] is None:                             # the longest head of the block found as it was
+            for s in (s for d1, d2 in gone for s in range(max(0, d1 - n), d2)):
+                if a[s:s + n] == b[j1:j1 + n]:
+                    for k in range(n):
+                        at[j1 + k] = idx[s + k]
+                    break
+            n -= 1
+    assert sum(x is None for x in at[1:]) <= 2, 'steps of the one program with no step in the programs'
+    out = []
+    for i, (l, k) in enumerate(zip(C.indent(M), at)):
+        if i == 0:
+            out.append(source(M)[0])
+            continue
+        if k is None:                                               # the RTN that ends a moved table
+            out.append(l)
+            continue
+        line = P[src[k][0]]
+        com = line.split(';', 1)[1].strip() if ';' in line else ''
+        old = code[k]
+        if com and old != M[i] and old.startswith('LBL '):
+            prog = re.match(r'(\w+) (\d\d|[A-La-l]): ', com)
+            if prog and prog.group(2) == old[4:]:
+                com = '%s %s (now %s): %s' % (prog.group(1), prog.group(2), M[i][4:], com[prog.end():])
+            else:
+                com = '(%s before) %s' % (old, com)
+        if src[k][0] > 0 and not P[src[k][0] - 1].strip() and out and out[-1].strip():
+            out.append('')
+        out.append(l + (' ' * max(1, COL - len(l)) + '; ' + com if com else ''))
+    assert [l.split(';')[0].strip() for l in out if l.strip()] == M
     return out
 
 

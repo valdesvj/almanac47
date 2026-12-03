@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_one47.py - DEV: the one-program ALMA47 (build/dev/one/, tools/build_one47.py) against the 26 programs of the
-same source (build/dev/next/ALMA47.txt, tools/build_next.py) in python/c47sim.py and the C47 firmware (the PC simulator built from the firmware sources, headless).
+same source (build_next.programs(), in a temporary file) in python/c47sim.py and the C47 firmware (the PC simulator built from the firmware sources, headless).
 
   1. listing   one program (one END), ALMA47 the only global label, every jump has its label, the structures VALID,
                the same steps as the 26 programs but for the labels, the inner ENDs (RTN) and PLN3's table moved to its end;
@@ -25,7 +25,13 @@ import build_one47 as O                                              # noqa: E40
 import c47struct as C                                                # noqa: E402
 import test_fw_c47 as T                                              # noqa: E402
 
-OLD = os.path.join(ROOT, 'build', 'dev', 'next', 'ALMA47.txt')
+import build_next as NX                                              # noqa: E402
+import atexit, tempfile                                              # noqa: E402
+# the 26 programs, in a temporary file (build/dev/next/ALMA47.txt is one program since v2.5.0)
+_fd, OLD = tempfile.mkstemp(suffix='_ALMA47.txt')
+with os.fdopen(_fd, 'w', encoding='utf-8') as _fh:
+    _fh.write('\n'.join(NX.programs()) + '\n')
+atexit.register(lambda: os.path.exists(OLD) and os.remove(OLD))
 NEW = os.path.join(O.OUT, 'ALMA47.txt')
 BAD = []
 PAGES = [([72, 85, 82], '1 ALMANAC'), ([73, 85, 82], '2 SPLIT'), ([74, 85, 82], '3 SKY'), ([62, 85, 82], '4 ANIM'),
