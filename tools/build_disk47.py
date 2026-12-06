@@ -137,8 +137,8 @@ def uni47(names, progs):
 
 def main(argv):
     pfx = FOLDER + '/' if '--sub' in argv else '../' + FOLDER + '/'
-    if os.path.isdir(OUT):
-        shutil.rmtree(OUT)
+    for model in SRC:                               # README.md beside them stays
+        shutil.rmtree(os.path.join(OUT, model), ignore_errors=True)
     names = variables(SRC['c47'], SRC['r47'], *INIT.values())
     for model, src in SRC.items():
         base = os.path.join(OUT, model)
