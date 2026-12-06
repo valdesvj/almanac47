@@ -22,8 +22,8 @@ THE FILES: copy the folder PROGRAMS of this zip onto the calculator's disk (USB)
   PROGRAMS/MOON47.p47         the Moon phase on its own (needs nothing else)
   listings/                   the same programs as text listings (INST47, ALMA47, UNI47, NAVINIT_FAST/_FULL, MOON47)
   ALMA47_LABELS.txt           the labels of ALMA47, and the routines you can call yourself
-  p47u/                       the programs as rejig sources, with comments (ALMA47.p47u without DEL47: rejig has
-                              no READP yet)
+  p47u/                       the programs as sources with comments (INST47, ALMA47, UNI47, NAVINIT, MOON47);
+                              the comments cost no memory. Load the .p47: rejig cannot write READP / DELP yet
   C47_Nav_User_Manual.pdf     the manual: every view, the labels, MOON47
 The old DM42 with the C47 firmware (64 KiB): Almanac47_DM42_C47firmware_v2.5.0.zip - NAVLITTLE (Sun and
 stars) with its reduced NAVINIT_LITTLE and a MOON47 of its own; needs a DM42 firmware package with STRUCT

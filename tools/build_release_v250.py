@@ -45,8 +45,8 @@ FILES = """THE FILES: copy the folder PROGRAMS of this zip onto the calculator's
   PROGRAMS/MOON47.p47         the Moon phase on its own (needs nothing else)
   listings/                   the same programs as text listings (INST47, ALMA47, UNI47, NAVINIT_FAST/_FULL, MOON47)
   ALMA47_LABELS.txt           the labels of ALMA47, and the routines you can call yourself
-  p47u/                       the programs as rejig sources, with comments (ALMA47.p47u without DEL47: rejig has
-                              no READP yet)
+  p47u/                       the programs as sources with comments (INST47, ALMA47, UNI47, NAVINIT, MOON47);
+                              the comments cost no memory. Load the .p47: rejig cannot write READP / DELP yet
   C47_Nav_User_Manual.pdf     the manual: every view, the labels, MOON47"""
 
 STEPS = """1. INSTALL  Load PROGRAMS/INST47.p47 (I/O menu, READP), then
@@ -105,11 +105,22 @@ def labels():
 
 
 def p47u(model):
-    """v2.4.0's ALMA47.p47u (the 27 programs, with comments) with the header of v2.5.0."""
+    """v2.4.0's ALMA47.p47u (the 27 programs, with comments), the header of v2.5.0 and DEL47 at the end: with the
+    comments taken off, the release ALMA47 step for step."""
     src = open(os.path.join(PREV, model, 'p47u', 'ALMA47.p47u'), encoding='utf-8').read()
-    src = replace(src, (('@ Version: 2.4.0', '@ Version: 2.5.0\n@ Note:    the 27 programs of ALMA47.p47; the release '
-                         'adds DEL47 (READP, which rejig cannot write yet): listings/ALMA47.txt'),), 'p47u')
-    return src
+    src = replace(src, (
+        ('@ Version: 2.4.0', '@ Version: 2.5.0\n@ Needs:   for DEL47, READP in a program (C47 / R47 firmware of 29 Nov 2026 or later); '
+         'rejig cannot write READP yet: load PROGRAMS/ALMA47/ALMA47.p47'),
+        ('@ Source:  https://github.com/valdesvj/almanac47',
+         '@ Source:  https://github.com/valdesvj/almanac47\n'
+         '@ Tested:  C47 firmware (PC simulator): installed by INST47, every page, removed by DEL47 (tests/test_disk47.py)'),
+        ("@ Input:   NAVINIT of v2.2.0 run once. XEQ 'ALMA47' asks",
+         "@ Input:   installed by INST47 (it runs NAVINIT once). XEQ 'ALMA47' asks"),
+        ('@ ALMA47 is one file of 27 programs: the menu ALMA47 and 26 routines named N01 ... N98.',
+         '@ ALMA47 is one file of 28 programs: the menu ALMA47, 26 routines named N01 ... N98 and DEL47, which removes\n'
+         '@ them all (XEQ "DEL47" reads the uninstaller PROGRAMS/ALMA47/UNI47.p47 and runs it).')), 'p47u')
+    del47 = B._commented(B.del47(B.FOLDER + '/'), B.del47_notes())
+    return src.rstrip('\n') + '\n' + '\n'.join(del47) + '\n'
 
 
 def readme(src, dst, note):
@@ -120,10 +131,18 @@ def readme(src, dst, note):
 
 def c47_r47():
     B.build(OUT, sub=True)                          # c47/ r47/ PROGRAMS/INST47, PROGRAMS/ALMA47/
+    names = B.variables(B.SRC['c47'], B.SRC['r47'], *B.INIT.values())
     for model, d in (('c47', C47), ('r47', R47)):
         write(os.path.join(d, 'ALMA47_LABELS.txt'), labels())
         os.makedirs(os.path.join(d, 'p47u'), exist_ok=True)
-        open(os.path.join(d, 'p47u', 'ALMA47.p47u'), 'w', encoding='utf-8').write(p47u(model))
+        app = B.app_dir(d, True)
+        alma = lines(os.path.join(app, 'ALMA47.txt'))
+        progs = B.programs(alma) + ['NAVINIT']
+        for name, text, listing in (('ALMA47', p47u(model).split('\n'), alma),
+                                    ('INST47', B.inst47_p47u(B.FOLDER + '/', VERSION), lines(os.path.join(d, 'PROGRAMS', 'INST47.txt'))),
+                                    ('UNI47', B.uni47_p47u(names, progs, VERSION), lines(os.path.join(app, 'UNI47.txt')))):
+            assert B.strip_p47u(text) == listing, '%s/p47u/%s.p47u is not the .p47' % (model, name)
+            write(os.path.join(d, 'p47u', name + '.p47u'), text[:-1] if text[-1] == '' else text)
     q = quickstart()
     write(os.path.join(C47, 'QUICKSTART.txt'), q.rstrip('\n').split('\n'))
     for n in ('MOON47.txt',):
@@ -174,7 +193,8 @@ def zips():
                  (j(app, 'UNI47.txt'), 'listings/UNI47.txt'), (j(C47, 'MOON47.txt'), 'listings/MOON47.txt')] +
                 [(j(c0, n), 'listings/' + n) for n in ('NAVINIT_FAST.txt', 'NAVINIT_FULL.txt')] +
                 [(j(d, n), n) for n in ('QUICKSTART.txt', 'ALMA47_LABELS.txt')] + extra +
-                [(j(d, 'p47u', 'ALMA47.p47u'), 'p47u/ALMA47.p47u'), (j(C47, 'p47u', 'MOON47.p47u'), 'p47u/MOON47.p47u')] +
+                [(j(d, 'p47u', n + '.p47u'), 'p47u/%s.p47u' % n) for n in ('INST47', 'ALMA47', 'UNI47')] +
+                [(j(C47, 'p47u', 'MOON47.p47u'), 'p47u/MOON47.p47u')] +
                 [(j(forum, n), 'p47u/' + n) for n in ('NAVINIT.p47u', 'NAVINIT_FULL.p47u')] +
                 common + [(V.MANUAL, os.path.basename(V.MANUAL))])
 
