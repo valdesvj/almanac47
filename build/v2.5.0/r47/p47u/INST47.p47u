@@ -1,0 +1,33 @@
+@ Index:   Installer of Almanac 47 (ALMA47) from the folder PROGRAMS/ALMA47
+@ Author:  Victor Valdes
+@ Version: 2.5.0
+@ Source:  https://github.com/valdesvj/almanac47
+@ Tested:  C47 firmware (PC simulator, c43 Unleash_usb): tests/test_disk47.py --release
+@ Needs:   READP and DELP in a program: the C47 / R47 firmware master of 29 Nov 2026 or later
+@ Input:   PROGRAMS/ALMA47 with ALMA47.p47, NAVINIT.p47, NAVFULL.p47 (the folder of the zip)
+@ Output:  X "ALMA47 READY: XEQ ALMA47"; in memory the 27 programs of ALMA47, DEL47 and the matrices of NAVINIT
+@
+@ XEQ "INST47" (FAST) or XEQ "INST47F" (FULL). Load this program by hand (I/O, READP); it does the rest and
+@ deletes itself. With ALMA47 already in memory it leaves X "ALMA47 IS IN: XEQ DEL47" and loads nothing.
+@
+LBL "INST47"                            ; INST47 - installs ALMA47 with NAVINIT FAST (2026-2030): the one program you load by hand
+"ALMA47/NAVINIT"                        ; the NAVINIT FAST file, PROGRAMS/ALMA47/NAVINIT.p47
+GTO 01                                  ; to the common part
+LBL "INST47F"                           ; INST47F - the same with NAVINIT FULL (2000-2050)
+"ALMA47/NAVFULL"                        ; the NAVINIT FULL file (also LBL "NAVINIT")
+LBL 01                                  ; the common part: X holds the NAVINIT file
+LBL? "ALMA47"                           ; ALMA47 in memory already?
+GTO 09                                  ; yes: refuse (nothing is loaded twice)
+LBL? "NAVINIT"                          ; a NAVINIT left in memory?
+DELP "NAVINIT"                          ; yes: delete it (else XEQ would find it, not the one loaded now)
+READP                                   ; load PROGRAMS/<X>.p47 (READP in a program takes the name from X; X stays)
+XEQ "NAVINIT"                           ; build the matrices (FAST 2026-2030 or FULL 2000-2050)
+DELP "NAVINIT"                          ; delete NAVINIT: only the matrices stay (NAVINIT FULL and ALMA47 do not fit together)
+"ALMA47/ALMA47"                         ; the file of the 27 programs of ALMA47 and DEL47
+READP                                   ; load them all at once (one .p47, many ENDs)
+"ALMA47 READY: XEQ ALMA47"              ; the message left in X
+DELP "INST47"                           ; delete the installer itself: DELP of the running program stops it
+LBL 09                                  ; ALMA47 found in memory
+"ALMA47 IS IN: XEQ DEL47"               ; the message: remove it first
+RTN                                     ; stop
+END

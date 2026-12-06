@@ -137,6 +137,89 @@ def uni47(names, progs):
     return P + ['"ALMA47 DELETED"', 'DELP "UNI47"', 'END']
 
 
+# ---- the commented sources (.p47u: the steps of the .p47 with comments after ';'; rejig cannot write READP / DELP
+# yet, so the .p47 of the release is made by p47() above, from these same steps)
+HEAD = ['@ Author:  Victor Valdes', '@ Version: %s', '@ Source:  https://github.com/valdesvj/almanac47',
+        '@ Tested:  C47 firmware (PC simulator, c43 Unleash_usb): tests/test_disk47.py --release',
+        '@ Needs:   READP and DELP in a program: the C47 / R47 firmware master of 29 Nov 2026 or later']
+
+
+def _commented(steps, notes):
+    """steps with notes {index: comment} after ';' at column 41, as the ALMA47.p47u comments."""
+    return [('%-39s ; %s' % (st, notes[i])) if i in notes else st for i, st in enumerate(steps)]
+
+
+def inst47_p47u(pfx, version):
+    steps = inst47(pfx)
+    notes = {0: 'INST47 - installs ALMA47 with NAVINIT FAST (2026-2030): the one program you load by hand',
+             1: 'the NAVINIT FAST file, PROGRAMS/%sNAVINIT.p47' % pfx, 2: 'to the common part',
+             3: 'INST47F - the same with NAVINIT FULL (2000-2050)', 4: 'the NAVINIT FULL file (also LBL "NAVINIT")',
+             5: 'the common part: X holds the NAVINIT file', 6: 'ALMA47 in memory already?',
+             7: 'yes: refuse (nothing is loaded twice)', 8: 'a NAVINIT left in memory?',
+             9: 'yes: delete it (else XEQ would find it, not the one loaded now)',
+             10: 'load PROGRAMS/<X>.p47 (READP in a program takes the name from X; X stays)',
+             11: 'build the matrices (FAST 2026-2030 or FULL 2000-2050)',
+             12: 'delete NAVINIT: only the matrices stay (NAVINIT FULL and ALMA47 do not fit together)',
+             13: 'the file of the 27 programs of ALMA47 and DEL47', 14: 'load them all at once (one .p47, many ENDs)',
+             15: 'the message left in X', 16: 'delete the installer itself: DELP of the running program stops it',
+             17: 'ALMA47 found in memory', 18: 'the message: remove it first', 19: 'stop'}
+    head = ['@ Index:   Installer of Almanac 47 (ALMA47) from the folder PROGRAMS/%s' % pfx.rstrip('/')] + \
+           [h % version if '%s' in h else h for h in HEAD] + [
+        '@ Input:   PROGRAMS/%s with ALMA47.p47, NAVINIT.p47, NAVFULL.p47 (the folder of the zip)' % pfx.rstrip('/'),
+        '@ Output:  X "ALMA47 READY: XEQ ALMA47"; in memory the 27 programs of ALMA47, DEL47 and the matrices of NAVINIT',
+        '@',
+        '@ XEQ "INST47" (FAST) or XEQ "INST47F" (FULL). Load this program by hand (I/O, READP); it does the rest and',
+        '@ deletes itself. With ALMA47 already in memory it leaves X "ALMA47 IS IN: XEQ DEL47" and loads nothing.',
+        '@']
+    return head + _commented(steps, notes)
+
+
+def del47_notes():
+    return {0: 'DEL47 - removes ALMA47: reads the uninstaller UNI47 from its folder and runs it',
+            1: 'UNI47 in memory already (a run stopped before its end)?', 2: 'yes: run it',
+            3: 'the file PROGRAMS/<X>.p47', 4: 'load it (it takes no memory until now)',
+            6: 'UNI47: it deletes this program too, then itself; DELP drops the return stack, so it never comes back here',
+            7: 'the end of DEL47'}
+
+
+def uni47_p47u(names, progs, version):
+    steps = uni47(names, progs)
+    notes = {0: 'UNI47 - removes every program and variable of ALMA47, then itself (read from the disk by DEL47)',
+             1: '0 in X: a STO makes each variable exist, so its DELITM never stops on an error'}
+    i = 2
+    for v in names:
+        notes[i] = 'the variable %s' % v
+        i += 2
+    notes[i] = 'each program of ALMA47 if it is there (LBL? skips the DELP when not: v2.4.0 has no DEL47) ...'
+    for p in progs:
+        notes[i + 1] = 'DELP %s: deletes the program that holds the label %s' % (p, p) if p != 'NAVINIT' else \
+            'a NAVINIT left in memory'
+        i += 2
+    notes[i] = 'the message left in X'
+    notes[i + 1] = 'delete UNI47 itself: DELP of the running program stops it'
+    head = ['@ Index:   Uninstaller of Almanac 47 (ALMA47): every program and variable of it'] + \
+           [h % version if '%s' in h else h for h in HEAD] + [
+        '@ Input:   none (XEQ "DEL47", or after v2.4.0 load this file by hand and XEQ "UNI47")',
+        '@ Output:  X "ALMA47 DELETED"; your programs, the numbered registers and the flags are not touched',
+        '@',
+        '@ The variables are those ALMA47 and NAVINIT use: their matrices, the cache ALMC, TZ, TZLT, DATE, UTC, LAT,',
+        '@ LON and the work variables. A variable of yours with one of these names goes too.',
+        '@']
+    return head + _commented(steps, notes)
+
+
+def strip_p47u(src):
+    """The steps of a .p47u: no '@' line, no comment."""
+    out = []
+    for l in src:
+        if l.startswith('@'):
+            continue
+        st = l.split(' ;', 1)[0].rstrip() if ' ;' in l else l.rstrip()
+        if st.strip():
+            out.append(st.strip())
+    return out
+
+
 def app_dir(base, sub):
     """The folder of the application in a copy of the flash disk: PROGRAMS/ALMA47 (sub) or ALMA47 at its root."""
     return os.path.join(base, 'PROGRAMS', FOLDER) if sub else os.path.join(base, FOLDER)

@@ -1,11 +1,12 @@
 @ Index:   Celestial navigation almanac, sky charts, sight reduction
 @ Author:  Victor Valdes
 @ Version: 2.5.0
-@ Note:    the 27 programs of ALMA47.p47; the release adds DEL47 (READP, which rejig cannot write yet): listings/ALMA47.txt
+@ Needs:   for DEL47, READP in a program (C47 / R47 firmware of 29 Nov 2026 or later); rejig cannot write READP yet: load PROGRAMS/ALMA47/ALMA47.p47
 @ Source:  https://github.com/valdesvj/almanac47
+@ Tested:  C47 firmware (PC simulator): installed by INST47, every page, removed by DEL47 (tests/test_disk47.py)
 @ Tested:  R47 keyboard (up 61, down 71); C47 simulator (python/c47sim.py): every view pixel for pixel v2.2.0 but the new header, the stack and LASTx
 @ Tested:  kept, R00-R06 / R99 kept, keys 1-8 on ALMANAC and SPLIT give the bodies of the PC almanac (python/native)
-@ Input:   NAVINIT of v2.2.0 run once. XEQ 'ALMA47' asks TZ, DATE, UTC, LAT, LON; R/S keeps the default shown:
+@ Input:   installed by INST47 (it runs NAVINIT once). XEQ 'ALMA47' asks TZ, DATE, UTC, LAT, LON; R/S keeps the default shown:
 @          your last TZ (the clock's hours from UT, west -), the date and UT of the clock (UT = clock - TZ),
 @          your last LAT / LON (Medellin when none is stored)
 @ Output:  ALMANAC, key 1: Z 'SUN Zn 216.7 Hc 54 11.6' (2026-10-04 9:30 UT, 25 20 N 55 12 E), Y Zn, X Hc
@@ -48,7 +49,8 @@
 @ uses some named work variables while it runs. Memory: ALMA47 about 27 KB; the data about 55 KB (FAST) or 95 KB (FULL).
 @
 @ ---- Programs and labels ----
-@ ALMA47 is one file of 27 programs: the menu ALMA47 and 26 routines named N01 ... N98. Inside each program every
+@ ALMA47 is one file of 28 programs: the menu ALMA47, 26 routines named N01 ... N98 and DEL47, which removes
+@ them all (XEQ "DEL47" reads the uninstaller PROGRAMS/ALMA47/UNI47.p47 and runs it). Inside each program every
 @ routine is a local label; the N names are global only because a C47 program can hold at most 100 local labels and
 @ Almanac 47 has about 370 (the N-numbers are listed in ALMA47_LABELS.txt of the release: you can call the Sun,
 @ Moon, planet and sight-reduction routines yourself after leaving with EXIT). Written with the STRUCT commands
@@ -9226,3 +9228,11 @@ DROP
 "S"
 XEQ "N79"
 END
+LBL "DEL47"                             ; DEL47 - removes ALMA47: reads the uninstaller UNI47 from its folder and runs it
+LBL? "UNI47"                            ; UNI47 in memory already (a run stopped before its end)?
+GTO 01                                  ; yes: run it
+"ALMA47/UNI47"                          ; the file PROGRAMS/<X>.p47
+READP                                   ; load it (it takes no memory until now)
+LBL 01
+XEQ "UNI47"                             ; UNI47: it deletes this program too, then itself; DELP drops the return stack, so it never comes back here
+END                                     ; the end of DEL47

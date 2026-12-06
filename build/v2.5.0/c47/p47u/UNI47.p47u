@@ -1,0 +1,449 @@
+@ Index:   Uninstaller of Almanac 47 (ALMA47): every program and variable of it
+@ Author:  Victor Valdes
+@ Version: 2.5.0
+@ Source:  https://github.com/valdesvj/almanac47
+@ Tested:  C47 firmware (PC simulator, c43 Unleash_usb): tests/test_disk47.py --release
+@ Needs:   READP and DELP in a program: the C47 / R47 firmware master of 29 Nov 2026 or later
+@ Input:   none (XEQ "DEL47", or after v2.4.0 load this file by hand and XEQ "UNI47")
+@ Output:  X "ALMA47 DELETED"; your programs, the numbered registers and the flags are not touched
+@
+@ The variables are those ALMA47 and NAVINIT use: their matrices, the cache ALMC, TZ, TZLT, DATE, UTC, LAT,
+@ LON and the work variables. A variable of yours with one of these names goes too.
+@
+LBL "UNI47"                             ; UNI47 - removes every program and variable of ALMA47, then itself (read from the disk by DEL47)
+CLX                                     ; 0 in X: a STO makes each variable exist, so its DELITM never stops on an error
+STO "ALMC"                              ; the variable ALMC
+DELITM "ALMC"
+STO "ALMQ"                              ; the variable ALMQ
+DELITM "ALMQ"
+STO "AQ"                                ; the variable AQ
+DELITM "AQ"
+STO "AQ1"                               ; the variable AQ1
+DELITM "AQ1"
+STO "AQ2"                               ; the variable AQ2
+DELITM "AQ2"
+STO "AQ3"                               ; the variable AQ3
+DELITM "AQ3"
+STO "AQ4"                               ; the variable AQ4
+DELITM "AQ4"
+STO "AQ5"                               ; the variable AQ5
+DELITM "AQ5"
+STO "AQ6"                               ; the variable AQ6
+DELITM "AQ6"
+STO "AQD"                               ; the variable AQD
+DELITM "AQD"
+STO "AQI"                               ; the variable AQI
+DELITM "AQI"
+STO "AQK"                               ; the variable AQK
+DELITM "AQK"
+STO "AQL"                               ; the variable AQL
+DELITM "AQL"
+STO "AQP"                               ; the variable AQP
+DELITM "AQP"
+STO "AQQ"                               ; the variable AQQ
+DELITM "AQQ"
+STO "C1"                                ; the variable C1
+DELITM "C1"
+STO "C2"                                ; the variable C2
+DELITM "C2"
+STO "DATE"                              ; the variable DATE
+DELITM "DATE"
+STO "EEB"                               ; the variable EEB
+DELITM "EEB"
+STO "EEL"                               ; the variable EEL
+DELITM "EEL"
+STO "EER"                               ; the variable EER
+DELITM "EER"
+STO "F0"                                ; the variable F0
+DELITM "F0"
+STO "F1"                                ; the variable F1
+DELITM "F1"
+STO "F2"                                ; the variable F2
+DELITM "F2"
+STO "F3"                                ; the variable F3
+DELITM "F3"
+STO "F7"                                ; the variable F7
+DELITM "F7"
+STO "F8"                                ; the variable F8
+DELITM "F8"
+STO "F9"                                ; the variable F9
+DELITM "F9"
+STO "G2"                                ; the variable G2
+DELITM "G2"
+STO "G3"                                ; the variable G3
+DELITM "G3"
+STO "G5"                                ; the variable G5
+DELITM "G5"
+STO "G6"                                ; the variable G6
+DELITM "G6"
+STO "G7"                                ; the variable G7
+DELITM "G7"
+STO "G8"                                ; the variable G8
+DELITM "G8"
+STO "G9"                                ; the variable G9
+DELITM "G9"
+STO "H0"                                ; the variable H0
+DELITM "H0"
+STO "H1"                                ; the variable H1
+DELITM "H1"
+STO "H2"                                ; the variable H2
+DELITM "H2"
+STO "H3"                                ; the variable H3
+DELITM "H3"
+STO "H4"                                ; the variable H4
+DELITM "H4"
+STO "H5"                                ; the variable H5
+DELITM "H5"
+STO "H6"                                ; the variable H6
+DELITM "H6"
+STO "H7"                                ; the variable H7
+DELITM "H7"
+STO "H8"                                ; the variable H8
+DELITM "H8"
+STO "H9"                                ; the variable H9
+DELITM "H9"
+STO "HT"                                ; the variable HT
+DELITM "HT"
+STO "JUB"                               ; the variable JUB
+DELITM "JUB"
+STO "JUL"                               ; the variable JUL
+DELITM "JUL"
+STO "JUR"                               ; the variable JUR
+DELITM "JUR"
+STO "K1"                                ; the variable K1
+DELITM "K1"
+STO "K2"                                ; the variable K2
+DELITM "K2"
+STO "K3"                                ; the variable K3
+DELITM "K3"
+STO "K4"                                ; the variable K4
+DELITM "K4"
+STO "K5"                                ; the variable K5
+DELITM "K5"
+STO "KB"                                ; the variable KB
+DELITM "KB"
+STO "KC"                                ; the variable KC
+DELITM "KC"
+STO "KD"                                ; the variable KD
+DELITM "KD"
+STO "KH"                                ; the variable KH
+DELITM "KH"
+STO "KI"                                ; the variable KI
+DELITM "KI"
+STO "KJ"                                ; the variable KJ
+DELITM "KJ"
+STO "KN"                                ; the variable KN
+DELITM "KN"
+STO "KQA2"                              ; the variable KQA2
+DELITM "KQA2"
+STO "KQA3"                              ; the variable KQA3
+DELITM "KQA3"
+STO "KR"                                ; the variable KR
+DELITM "KR"
+STO "KT"                                ; the variable KT
+DELITM "KT"
+STO "KZ"                                ; the variable KZ
+DELITM "KZ"
+STO "LAT"                               ; the variable LAT
+DELITM "LAT"
+STO "LON"                               ; the variable LON
+DELITM "LON"
+STO "M0"                                ; the variable M0
+DELITM "M0"
+STO "M1"                                ; the variable M1
+DELITM "M1"
+STO "M2"                                ; the variable M2
+DELITM "M2"
+STO "MAB"                               ; the variable MAB
+DELITM "MAB"
+STO "MAL"                               ; the variable MAL
+DELITM "MAL"
+STO "MAR"                               ; the variable MAR
+DELITM "MAR"
+STO "MB"                                ; the variable MB
+DELITM "MB"
+STO "MCB"                               ; the variable MCB
+DELITM "MCB"
+STO "MCL"                               ; the variable MCL
+DELITM "MCL"
+STO "ML"                                ; the variable ML
+DELITM "ML"
+STO "NU"                                ; the variable NU
+DELITM "NU"
+STO "P0"                                ; the variable P0
+DELITM "P0"
+STO "P1"                                ; the variable P1
+DELITM "P1"
+STO "P2"                                ; the variable P2
+DELITM "P2"
+STO "P3"                                ; the variable P3
+DELITM "P3"
+STO "P4"                                ; the variable P4
+DELITM "P4"
+STO "P5"                                ; the variable P5
+DELITM "P5"
+STO "P6"                                ; the variable P6
+DELITM "P6"
+STO "P7"                                ; the variable P7
+DELITM "P7"
+STO "P8"                                ; the variable P8
+DELITM "P8"
+STO "P9"                                ; the variable P9
+DELITM "P9"
+STO "Q0"                                ; the variable Q0
+DELITM "Q0"
+STO "Q1"                                ; the variable Q1
+DELITM "Q1"
+STO "Q2"                                ; the variable Q2
+DELITM "Q2"
+STO "Q3"                                ; the variable Q3
+DELITM "Q3"
+STO "Q4"                                ; the variable Q4
+DELITM "Q4"
+STO "Q5"                                ; the variable Q5
+DELITM "Q5"
+STO "Q6"                                ; the variable Q6
+DELITM "Q6"
+STO "Q7"                                ; the variable Q7
+DELITM "Q7"
+STO "Q9"                                ; the variable Q9
+DELITM "Q9"
+STO "QH"                                ; the variable QH
+DELITM "QH"
+STO "QP"                                ; the variable QP
+DELITM "QP"
+STO "QX"                                ; the variable QX
+DELITM "QX"
+STO "QY"                                ; the variable QY
+DELITM "QY"
+STO "SAB"                               ; the variable SAB
+DELITM "SAB"
+STO "SAL"                               ; the variable SAL
+DELITM "SAL"
+STO "SAR"                               ; the variable SAR
+DELITM "SAR"
+STO "SBR"                               ; the variable SBR
+DELITM "SBR"
+STO "ST"                                ; the variable ST
+DELITM "ST"
+STO "SXA"                               ; the variable SXA
+DELITM "SXA"
+STO "SXD"                               ; the variable SXD
+DELITM "SXD"
+STO "SXE"                               ; the variable SXE
+DELITM "SXE"
+STO "SXH"                               ; the variable SXH
+DELITM "SXH"
+STO "SXK"                               ; the variable SXK
+DELITM "SXK"
+STO "TAR"                               ; the variable TAR
+DELITM "TAR"
+STO "TJU"                               ; the variable TJU
+DELITM "TJU"
+STO "TMA"                               ; the variable TMA
+DELITM "TMA"
+STO "TMO"                               ; the variable TMO
+DELITM "TMO"
+STO "TSA"                               ; the variable TSA
+DELITM "TSA"
+STO "TSU"                               ; the variable TSU
+DELITM "TSU"
+STO "TVE"                               ; the variable TVE
+DELITM "TVE"
+STO "TZ"                                ; the variable TZ
+DELITM "TZ"
+STO "TZLT"                              ; the variable TZLT
+DELITM "TZLT"
+STO "U0"                                ; the variable U0
+DELITM "U0"
+STO "U1"                                ; the variable U1
+DELITM "U1"
+STO "U2"                                ; the variable U2
+DELITM "U2"
+STO "U3"                                ; the variable U3
+DELITM "U3"
+STO "U4"                                ; the variable U4
+DELITM "U4"
+STO "U5"                                ; the variable U5
+DELITM "U5"
+STO "U6"                                ; the variable U6
+DELITM "U6"
+STO "U7"                                ; the variable U7
+DELITM "U7"
+STO "U8"                                ; the variable U8
+DELITM "U8"
+STO "UTC"                               ; the variable UTC
+DELITM "UTC"
+STO "V0"                                ; the variable V0
+DELITM "V0"
+STO "V1"                                ; the variable V1
+DELITM "V1"
+STO "V2"                                ; the variable V2
+DELITM "V2"
+STO "V3"                                ; the variable V3
+DELITM "V3"
+STO "V4"                                ; the variable V4
+DELITM "V4"
+STO "V5"                                ; the variable V5
+DELITM "V5"
+STO "V6"                                ; the variable V6
+DELITM "V6"
+STO "V7"                                ; the variable V7
+DELITM "V7"
+STO "V8"                                ; the variable V8
+DELITM "V8"
+STO "V9"                                ; the variable V9
+DELITM "V9"
+STO "VAL"                               ; the variable VAL
+DELITM "VAL"
+STO "VB"                                ; the variable VB
+DELITM "VB"
+STO "VL"                                ; the variable VL
+DELITM "VL"
+STO "VNB"                               ; the variable VNB
+DELITM "VNB"
+STO "VNL"                               ; the variable VNL
+DELITM "VNL"
+STO "VNR"                               ; the variable VNR
+DELITM "VNR"
+STO "VR"                                ; the variable VR
+DELITM "VR"
+STO "W0"                                ; the variable W0
+DELITM "W0"
+STO "W1"                                ; the variable W1
+DELITM "W1"
+STO "W2"                                ; the variable W2
+DELITM "W2"
+STO "W3"                                ; the variable W3
+DELITM "W3"
+STO "W4"                                ; the variable W4
+DELITM "W4"
+STO "W5"                                ; the variable W5
+DELITM "W5"
+STO "W7"                                ; the variable W7
+DELITM "W7"
+STO "W8"                                ; the variable W8
+DELITM "W8"
+STO "W9"                                ; the variable W9
+DELITM "W9"
+STO "YA"                                ; the variable YA
+DELITM "YA"
+STO "YAA"                               ; the variable YAA
+DELITM "YAA"
+STO "YB1"                               ; the variable YB1
+DELITM "YB1"
+STO "YB2"                               ; the variable YB2
+DELITM "YB2"
+STO "YB3"                               ; the variable YB3
+DELITM "YB3"
+STO "YB4"                               ; the variable YB4
+DELITM "YB4"
+STO "YC4"                               ; the variable YC4
+DELITM "YC4"
+STO "YCC"                               ; the variable YCC
+DELITM "YCC"
+STO "YCD"                               ; the variable YCD
+DELITM "YCD"
+STO "YD"                                ; the variable YD
+DELITM "YD"
+STO "YDD"                               ; the variable YDD
+DELITM "YDD"
+STO "YG"                                ; the variable YG
+DELITM "YG"
+STO "YH"                                ; the variable YH
+DELITM "YH"
+STO "YK"                                ; the variable YK
+DELITM "YK"
+STO "YMT"                               ; the variable YMT
+DELITM "YMT"
+STO "YPA"                               ; the variable YPA
+DELITM "YPA"
+STO "YPD"                               ; the variable YPD
+DELITM "YPD"
+STO "YQ"                                ; the variable YQ
+DELITM "YQ"
+STO "YR"                                ; the variable YR
+DELITM "YR"
+STO "YS50"                              ; the variable YS50
+DELITM "YS50"
+STO "YSA"                               ; the variable YSA
+DELITM "YSA"
+STO "YSS"                               ; the variable YSS
+DELITM "YSS"
+STO "YSZ"                               ; the variable YSZ
+DELITM "YSZ"
+STO "YT"                                ; the variable YT
+DELITM "YT"
+STO "YV"                                ; the variable YV
+DELITM "YV"
+STO "YX"                                ; the variable YX
+DELITM "YX"
+STO "YX1"                               ; the variable YX1
+DELITM "YX1"
+STO "YX2"                               ; the variable YX2
+DELITM "YX2"
+STO "YY"                                ; the variable YY
+DELITM "YY"
+STO "YZ"                                ; the variable YZ
+DELITM "YZ"
+LBL? "ALMA47"                           ; each program of ALMA47 if it is there (LBL? skips the DELP when not: v2.4.0 has no DEL47) ...
+DELP "ALMA47"                           ; DELP ALMA47: deletes the program that holds the label ALMA47
+LBL? "N95"
+DELP "N95"                              ; DELP N95: deletes the program that holds the label N95
+LBL? "N80"
+DELP "N80"                              ; DELP N80: deletes the program that holds the label N80
+LBL? "N61"
+DELP "N61"                              ; DELP N61: deletes the program that holds the label N61
+LBL? "N82"
+DELP "N82"                              ; DELP N82: deletes the program that holds the label N82
+LBL? "N62"
+DELP "N62"                              ; DELP N62: deletes the program that holds the label N62
+LBL? "N29"
+DELP "N29"                              ; DELP N29: deletes the program that holds the label N29
+LBL? "N32"
+DELP "N32"                              ; DELP N32: deletes the program that holds the label N32
+LBL? "N18"
+DELP "N18"                              ; DELP N18: deletes the program that holds the label N18
+LBL? "N83"
+DELP "N83"                              ; DELP N83: deletes the program that holds the label N83
+LBL? "N69"
+DELP "N69"                              ; DELP N69: deletes the program that holds the label N69
+LBL? "N25"
+DELP "N25"                              ; DELP N25: deletes the program that holds the label N25
+LBL? "N38"
+DELP "N38"                              ; DELP N38: deletes the program that holds the label N38
+LBL? "N81"
+DELP "N81"                              ; DELP N81: deletes the program that holds the label N81
+LBL? "N04"
+DELP "N04"                              ; DELP N04: deletes the program that holds the label N04
+LBL? "N06"
+DELP "N06"                              ; DELP N06: deletes the program that holds the label N06
+LBL? "N01"
+DELP "N01"                              ; DELP N01: deletes the program that holds the label N01
+LBL? "N98"
+DELP "N98"                              ; DELP N98: deletes the program that holds the label N98
+LBL? "N48"
+DELP "N48"                              ; DELP N48: deletes the program that holds the label N48
+LBL? "N46"
+DELP "N46"                              ; DELP N46: deletes the program that holds the label N46
+LBL? "N63"
+DELP "N63"                              ; DELP N63: deletes the program that holds the label N63
+LBL? "N02"
+DELP "N02"                              ; DELP N02: deletes the program that holds the label N02
+LBL? "N84"
+DELP "N84"                              ; DELP N84: deletes the program that holds the label N84
+LBL? "N90"
+DELP "N90"                              ; DELP N90: deletes the program that holds the label N90
+LBL? "N89"
+DELP "N89"                              ; DELP N89: deletes the program that holds the label N89
+LBL? "N49"
+DELP "N49"                              ; DELP N49: deletes the program that holds the label N49
+LBL? "N85"
+DELP "N85"                              ; DELP N85: deletes the program that holds the label N85
+LBL? "DEL47"
+DELP "DEL47"                            ; DELP DEL47: deletes the program that holds the label DEL47
+LBL? "NAVINIT"
+DELP "NAVINIT"                          ; a NAVINIT left in memory
+"ALMA47 DELETED"                        ; the message left in X
+DELP "UNI47"                            ; delete UNI47 itself: DELP of the running program stops it
+END
