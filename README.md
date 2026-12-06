@@ -3,7 +3,13 @@
 Celestial navigation for the SwissMicros C47 / R47 calculator (RPN), with a PC
 version and the base for a phone app (**Almanac 47**).
 
-- **v2.4.0 "Here and Now" (latest):** `build/v2.4.0/` - every build asks **TZ** first (the hours of your clock from
+- **v2.5.0 "Clean Exit" (latest):** `build/v2.5.0/` - ALMA47 on the C47 / R47 is **installed and removed by
+  programs**, from its own folder `PROGRAMS/ALMA47/`: `XEQ "INST47"` (or `"INST47F"`) runs NAVINIT, deletes it, loads
+  ALMA47 and deletes itself; `XEQ "DEL47"` reads the uninstaller UNI47, which deletes every program and variable of
+  ALMA47. ALMA47 is the 27 programs of v2.4.0 with their ENDs (the fast layout). Needs READP and DELP in a program
+  (C47 firmware of 29 Nov 2026 or later). The other builds are v2.4.0's. Notes: `RELEASE_NOTES_v2.5.0.md`; build:
+  `python3 tools/build_release_v250.py` (`tools/build_disk47.py`); tests: `tests/test_disk47.py --release`.
+- **v2.4.0 "Here and Now":** `build/v2.4.0/` - every build asks **TZ** first (the hours of your clock from
   UT, west negative; R/S keeps the last one), then offers the calculator's own date and time **as UT** (clock − TZ)
   and your last position: **R/S five times = the sky now**. Before any position is stored, LAT / LON start at
   **Medellín** (6° 13.9′ N, 75° 35.4′ W). ALMA47 (C47 / R47, and the R47-keyboard zip), NAVLITTLE on the old DM42,
@@ -34,7 +40,7 @@ version and the base for a phone app (**Almanac 47**).
   NAVLITTLE (`free42/`, .raw included). The same pages pixel for pixel. Notes: `RELEASE_NOTES_v2.2.1.md`; build:
   `python3 tools/build_release_v221.py` (rejig for the .p47 and the zips); tests: `tests/test_struct_src.py`,
   `tests/test_v221.py`, `tests/test_v221_f42.py` (needs `tools/f42`).
-- **The forum files (the C47's PROGRAMS folder):** `build/v2.4.0/c47/p47u/ALMA47.p47u`, `MOON47.p47u`,
+- **The forum files (the C47's PROGRAMS folder):** `build/v2.5.0/c47/p47u/ALMA47.p47u`, `MOON47.p47u`,
   `build/forum/NAVINIT.p47u`, `NAVINIT_FULL.p47u` and `C64FX.p47u` (the buzzer demo): each starts with how to use it
   in plain words (What it is, How to use it, What it changes on your calculator, Programs and labels; the texts are
   `tools/forum/*.txt`), the comments are `@` lines or after `;`, so rejig makes no REM step of them.
