@@ -24,7 +24,8 @@ What is built (build/dev/disk47/<c47|r47>/, a copy of the flash disk; the .txt l
   ALMA47/ALMA47.p47     the 27 programs of v2.4.0 (global labels, each with its END: the fast layout) and DEL47
   ALMA47/NAVINIT.p47    NAVINIT_FAST          ALMA47/NAVFULL.p47   NAVINIT_FULL (both LBL "NAVINIT")
   ALMA47/UNI47.p47      the uninstaller, read from the disk by DEL47 (it takes no memory while ALMA47 is in use):
-                        every variable of ALMA47 and NAVINIT (0, STO, DELITM), DELP of the 28 programs, then itself
+                        every variable of ALMA47 and NAVINIT (0, STO, DELITM), DELP of the 28 programs that are
+                        there (LBL? first: it removes v2.4.0's 27 programs too), then itself
 
 rejig (v0.44.1) has no READP and no DELP yet: they are compiled as NOP / LBL? (same argument) and their two op bytes
 replaced, at offsets checked step by step.
@@ -131,19 +132,27 @@ def uni47(names, progs):
     P = ['LBL "UNI47"', 'CLX']
     for v in names:
         P += ['STO "%s"' % v, 'DELITM "%s"' % v]
-    P += ['DELP "%s"' % p for p in progs]
+    for p in progs:                                 # LBL? first: a program missing (v2.4.0 has no DEL47) is skipped
+        P += ['LBL? "%s"' % p, 'DELP "%s"' % p]
     return P + ['"ALMA47 DELETED"', 'DELP "UNI47"', 'END']
 
 
-def main(argv):
-    pfx = FOLDER + '/' if '--sub' in argv else '../' + FOLDER + '/'
-    for model in SRC:                               # README.md beside them stays
-        shutil.rmtree(os.path.join(OUT, model), ignore_errors=True)
+def app_dir(base, sub):
+    """The folder of the application in a copy of the flash disk: PROGRAMS/ALMA47 (sub) or ALMA47 at its root."""
+    return os.path.join(base, 'PROGRAMS', FOLDER) if sub else os.path.join(base, FOLDER)
+
+
+def build(out, sub):
+    """out/<c47|r47>/: PROGRAMS/INST47 and the application's folder (.p47, and .txt but for NAVINIT); only these two
+    are replaced in out/<model>/. Returns {model: {name: (steps, bytes)}}."""
+    pfx = FOLDER + '/' if sub else '../' + FOLDER + '/'
     names = variables(SRC['c47'], SRC['r47'], *INIT.values())
+    sizes = {}
     for model, src in SRC.items():
-        base = os.path.join(OUT, model)
-        pg = os.path.join(base, 'PROGRAMS')
-        app = os.path.join(pg, FOLDER) if pfx == FOLDER + '/' else os.path.join(base, FOLDER)
+        base = os.path.join(out, model)
+        shutil.rmtree(os.path.join(base, 'PROGRAMS'), ignore_errors=True)
+        shutil.rmtree(os.path.join(base, FOLDER), ignore_errors=True)
+        pg, app = os.path.join(base, 'PROGRAMS'), app_dir(base, sub)
         os.makedirs(app, exist_ok=True)
         os.makedirs(pg, exist_ok=True)
         alma = lines(src) + del47(pfx)
@@ -151,15 +160,22 @@ def main(argv):
         assert len(progs) == 28 and progs[0] == 'ALMA47' and progs[-1] == 'DEL47', progs
         files = {os.path.join(pg, 'INST47'): inst47(pfx),
                  os.path.join(app, 'ALMA47'): alma,
-                 os.path.join(app, 'UNI47'): uni47(names, progs)}
+                 os.path.join(app, 'UNI47'): uni47(names, progs + ['NAVINIT'])}   # a NAVINIT left too
         for name, f in INIT.items():
             files[os.path.join(app, name)] = lines(f)
+        sizes[model] = {}
         for f, steps in files.items():
             if os.path.basename(f) not in INIT:      # the NAVINIT listings are build/c47/NAVINIT_FAST/FULL.txt
                 open(f + '.txt', 'w', encoding='utf-8').write('\n'.join(steps) + '\n')
             n = p47(steps, f + '.p47')
-            print('%-40s %6d steps %6d bytes' % (os.path.relpath(f, OUT) + '.p47', len(steps), n))
-    print('%d variables in UNI47; paths "%s..."' % (len(names), pfx))
+            sizes[model][os.path.basename(f)] = (len(steps), n)
+            print('  %-44s %6d steps %6d bytes' % (os.path.relpath(f, out) + '.p47', len(steps), n))
+    print('  %d variables in UNI47; paths "%s..."' % (len(names), pfx))
+    return sizes
+
+
+def main(argv):
+    build(OUT, '--sub' in argv)
 
 
 if __name__ == '__main__':

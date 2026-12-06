@@ -9,7 +9,7 @@
   the release notes and the manuals' sources say v2.4.0
 The prompts in the firmware and in f42run: tests/test_struct_src.py, test_next_f42.py; the screens there too.
   python3 tests/test_v240.py"""
-import filecmp, os, sys
+import filecmp, os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [os.path.join(ROOT, 'tools')]
 import build_struct_src as B                                                  # noqa: E402
@@ -77,8 +77,10 @@ def main():
         t = text(REL, d, f)
         ok('v2.4.0' in t and 'Medellin' in t and 'TZ' in t, '%s/%s: the v2.4.0 note' % (d, f))
     ok('# Almanac 47 v2.4.0 "Here and Now"' in text(ROOT, 'RELEASE_NOTES_v2.4.0.md'), 'RELEASE_NOTES_v2.4.0.md')
-    ok("VERSION = '2.4.0'" in text(ROOT, 'tools', 'generators', 'manual_nav.py')
-       and 'version 2.4.0' in text(ROOT, 'tools', 'generators', 'build_port_manuals.py'), 'the manuals: v2.4.0')
+    mv = re.search(r"VERSION = '(\d+)\.(\d+)\.(\d+)'", text(ROOT, 'tools', 'generators', 'manual_nav.py'))
+    pv = re.search(r'version (\d+)\.(\d+)\.(\d+)', text(ROOT, 'tools', 'generators', 'build_port_manuals.py'))
+    ok(mv and pv and tuple(map(int, mv.groups())) >= (2, 4, 0) and tuple(map(int, pv.groups())) >= (2, 4, 0),
+       'the manuals: v2.4.0 or a later release (%s)' % (mv and '.'.join(mv.groups())))
     print('%d failed' % bad if bad else 'ALL OK')
     return bad
 

@@ -8,10 +8,13 @@ headless, in a copy of build/dev/disk47/<model>/ as its flash disk (PROGRAMS/INS
   2. twice     INST47 again: refused (X = "ALMA47 IS IN: XEQ DEL47"), no program loaded a second time
   3. use       (C47) ALMA47 after INST47: the inputs, then every page (1-6, + menu, 0 end) in one run: no error, X = 0
                (the key waits of a test copy of ALMA47.p47 take their keys from TKEY, tests/test_fw_c47.py)
+  5. update    v2.4.0 (27 programs, no DEL47) and NAVINIT in memory: UNI47 loaded by hand removes the old programs
+               (every label there is checked with LBL? first) and every variable
   4. remove    XEQ "DEL47": X = "ALMA47 DELETED"; no program of ours, the program memory as before INST47, and every
                named variable gone but the simulator's own and the test's TKEY
 
-  python3 tests/test_disk47.py      C47SIM=/path/to/c47 (default ~/opt/c43/build.sim/src/c47-gtk/c47, res/ of its source)
+  python3 tests/test_disk47.py [--release]   (--release: build/v2.5.0/, PROGRAMS/ALMA47/, after build_release_v250.py)
+                                    C47SIM=/path/to/c47 (default ~/opt/c43/build.sim/src/c47-gtk/c47, res/ of its source)
 """
 import os, re, shutil, struct, subprocess, sys, tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -19,6 +22,9 @@ sys.path[:0] = [os.path.join(ROOT, 'tools'), os.path.join(ROOT, 'tests')]
 import build_disk47 as B                                             # noqa: E402
 import test_fw_c47 as T                                              # noqa: E402
 
+REL = '--release' in sys.argv                                      # build/v2.5.0/ (PROGRAMS/ALMA47/), as built
+DISK = os.path.join(ROOT, 'build', 'v2.5.0') if REL else B.OUT
+SUB = REL
 SIM = os.environ.get('C47SIM', os.path.expanduser('~/opt/c43/build.sim/src/c47-gtk/c47'))
 RES = SIM.split('/build')[0] + '/res' if '/build' in SIM else os.path.join(os.path.dirname(SIM), 'res')
 KEYS = [72, 85, 73, 85, 74, 85, 62, 85, 63, 85, 64, 85, 82]       # 1 + 2 + 3 + 4 + 5 + 6 + 0
@@ -34,10 +40,10 @@ def ok(cond, what):
 def disk(model, alma=None):
     """A temporary flash disk: build/dev/disk47/<model>/, res/, the test helper TSET; alma: steps for ALMA47.p47."""
     d = tempfile.mkdtemp()
-    shutil.copytree(os.path.join(B.OUT, model), d, dirs_exist_ok=True)
+    shutil.copytree(os.path.join(DISK, model), d, dirs_exist_ok=True)
     os.symlink(RES, os.path.join(d, 'res'))
     if alma:
-        B.p47(alma, os.path.join(d, B.FOLDER, 'ALMA47.p47'))
+        B.p47(alma, os.path.join(B.app_dir(d, SUB), 'ALMA47.p47'))
     T.helper(d, T.INPUTS, KEYS)
     return d
 
@@ -79,17 +85,18 @@ def x_of(out):
 
 
 def main():
-    print('== ALMA47 installed and removed by program, in the C47 firmware (%s)' % SIM)
+    print('== ALMA47 installed and removed by program, in the C47 firmware (%s): %s' % (SIM, os.path.relpath(DISK, ROOT)))
     if not os.path.exists(SIM):
         raise SystemExit('no simulator: C47SIM=/path/to/c47')
-    B.main([])
+    if not REL:
+        B.main([])
     d0 = disk('c47')
     sim(d0, ['readp TSET.p47', 'savest %s/s0.s47' % d0])
     lab0, mem0, var0 = state(d0 + '/s0.s47')
     for model in ('c47', 'r47'):
-        progs = B.programs(B.lines(os.path.join(B.OUT, model, B.FOLDER, 'ALMA47.txt')))
+        progs = B.programs(B.lines(os.path.join(B.app_dir(os.path.join(DISK, model), SUB), 'ALMA47.txt')))
         init = B.variables(B.INIT['NAVINIT'])
-        alll = re.findall(r'^LBL "([^"]+)"', open(os.path.join(B.OUT, model, B.FOLDER, 'ALMA47.txt'), encoding='utf-8').read(), re.M)
+        alll = re.findall(r'^LBL "([^"]+)"', open(os.path.join(B.app_dir(os.path.join(DISK, model), SUB), 'ALMA47.txt'), encoding='utf-8').read(), re.M)
         for entry in ('INST47', 'INST47F'):
             d = disk(model)
             out, err = sim(d, ['readp TSET.p47', 'readp PROGRAMS/INST47.p47', 'xeq %s' % entry, 'puts "X=[reg X]"',
@@ -111,12 +118,26 @@ def main():
                '%s %-7s DEL47: only TSET and INST47 left, variables left %s' % (model, entry, sorted(set(v3) - set(var0))))
             shutil.rmtree(d, ignore_errors=True)
 
+    # 5. v2.4.0 (27 programs, no DEL47) removed by UNI47 loaded by hand
+    d = disk('c47')
+    B.p47(B.lines(os.path.join(ROOT, 'build', 'v2.4.0', 'c47', 'ALMA47.txt')), os.path.join(d, 'OLD.p47'))
+    B.p47(B.lines(B.INIT['NAVINIT']), os.path.join(d, 'NI.p47'))
+    uni = os.path.relpath(os.path.join(B.app_dir(d, SUB), 'UNI47.p47'), d)
+    out, err = sim(d, ['readp TSET.p47', 'readp NI.p47', 'xeq NAVINIT', 'readp OLD.p47', 'xeq TSET', 'readp %s' % uni,
+                       'xeq UNI47', 'puts "X=[reg X]"', 'savest %s/s6.s47' % d])
+    l6, m6, v6 = state(d + '/s6.s47')
+    ok(not err and x_of(out) == 'ALMA47 DELETED' and sorted(l6) == sorted(lab0)
+       and set(v6) <= set(var0) | {'TKEY'},
+       'c47 v2.4.0 + NAVINIT in memory, UNI47 by hand: the 27 old programs, NAVINIT and every variable gone %s'
+       % err[:2])
+    shutil.rmtree(d, ignore_errors=True)
+
     # 3. use: the test copy of ALMA47.p47 (the key waits read TKEY, the clock the stored DATE and UTC)
     d = disk('c47')
     t = os.path.join(d, 'A.txt')
-    T.testcopy(os.path.join(B.OUT, 'c47', B.FOLDER, 'ALMA47.txt'), t)
+    T.testcopy(os.path.join(B.app_dir(os.path.join(DISK, 'c47'), SUB), 'ALMA47.txt'), t)
     alma = [x for l in B.lines(t) for x in ({'Date→ⅅ': ['RCL "DATE"', 'x→ⅅ'], 'Time→ℸ': ['RCL "UTC"', 'H.MS→ℸ']}.get(l, [l]))]
-    B.p47(alma, os.path.join(d, B.FOLDER, 'ALMA47.p47'))
+    B.p47(alma, os.path.join(B.app_dir(d, SUB), 'ALMA47.p47'))
     out, err = sim(d, ['readp TSET.p47', 'readp PROGRAMS/INST47.p47', 'xeq INST47', 'xeq TSET', 'xeq ALMA47']
                    + ['press R/S'] * 5 + ['puts "X=[reg X]"', 'savest %s/s4.s47' % d, 'xeq DEL47', 'puts "Y=[reg X]"',
                                           'savest %s/s5.s47' % d])
