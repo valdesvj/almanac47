@@ -96,8 +96,10 @@ def main():
     print('== the one ALMA47 for the C47 and the R47 (%s)' % os.path.relpath(R.ONE, ROOT))
     C = R.lines(OLD)
     O = R.lines(NEW)
-    ok(O == R.one(C), 'the listing: v2.5.0\'s C47 ALMA47 with XEQ "N08" after the 3 key reads and KEYC (%d steps more)'
-       % (len(O) - len(C)))
+    dc, do = C.index('LBL "DEL47"'), O.index('LBL "DEL47"')
+    ok(O[:do] == R.one(C[:dc]) and O[do:] == R.B.steps_of(R.B.del47_check(R.B.FOLDER + '/')),
+       'the listing: v2.5.0\'s C47 ALMA47 with XEQ "N08" after the 3 key reads and KEYC (%d steps more), DEL47 that '
+       'checks its READP' % (do - dc))
     P = R.B.strip_p47u(R.lines(os.path.join(R.ONE, 'p47u', 'ALMA47.p47u')))
     ok(P == O, 'p47u/ALMA47.p47u: the same steps')
     firmware()

@@ -20,8 +20,8 @@ nothing is stored between runs: the rest of ALMA47 is the C47 code, step for ste
 
 From build/v2.4.0/c47/ALMA47.txt (the source of build_disk47.py) and build/v2.5.0/ (python3 tools/build_release_v250.py
 first; the manuals in build/manuals/ for the zips):
-  build/v2.6.0/c47_r47/          PROGRAMS/ (INST47, ALMA47/ with ALMA47 NAVINIT NAVFULL UNI47), p47u/, QUICKSTART.txt,
-                                 ALMA47_LABELS.txt, MOON47 (v2.5.0's)
+  build/v2.6.0/c47_r47/          PROGRAMS/ALMA47/ (INST47 ALMA47 NAVINIT NAVFULL UNI47 MOON47: the one folder the user
+                                 copies into PROGRAMS), p47u/, QUICKSTART.txt, ALMA47_LABELS.txt
   build/v2.6.0/dm42/ free42/     v2.5.0's files, the READMEs say v2.6.0
   build/v2.6.0/Almanac47_C47_R47_v2.6.0.zip  Almanac47_DM42_C47firmware_v2.6.0.zip  Almanac47_Free42_DM42_v2.6.0.zip
 
@@ -124,7 +124,10 @@ def p47u():
          '@ lower (up 61, down 71) than the C47 (51, 61). At the start KTYP of key code 71 (the shift key on a C47, the\n'
          '@ down arrow on an R47) in KEYC ("N08") turns the R47 arrows into the C47 codes: one file for both.'),
         ), 'p47u')
-    return one(src.rstrip('\n').split('\n'), comments=True)
+    L = one(src.rstrip('\n').split('\n'), comments=True)
+    d = [i for i, l in enumerate(L) if l.startswith('LBL "DEL47"')]
+    assert len(d) == 1, 'p47u: no DEL47'
+    return L[:d[0]] + B.commented(B.del47_check(B.FOLDER + '/'))
 
 
 def title(v, what='(C47 / R47; the DM42n with the C47 firmware)'):
@@ -138,10 +141,41 @@ WHATSNEW = ('WHAT IS NEW IN v2.6.0 "One File": one ALMA47 for the C47 and the R4
             'WHAT WAS NEW IN v2.5.0 "Clean Exit":')
 
 
+FILES = """THE FILES: one folder, ALMA47, that goes INSIDE the folder PROGRAMS of the calculator's disk.
+  1. Connect the calculator to the computer by USB: it shows as a disk, with a folder PROGRAMS.
+  2. Copy the folder ALMA47 of this zip into that folder PROGRAMS (open PROGRAMS, then paste).
+  3. Check that the disk now has PROGRAMS/ALMA47/ with:
+       INST47.p47     the installer: the only program you load yourself
+       ALMA47.p47     the 27 programs that stay on the calculator (the menu and every view) and DEL47
+       NAVINIT.p47    NAVINIT FAST: the matrices, valid 2026-2030 (a fitted series: smaller and faster)
+       NAVFULL.p47    NAVINIT FULL: the matrices, valid 2000-2050 (VSOP87 and Meeus: about twice the memory)
+       UNI47.p47      the uninstaller (read by DEL47; it takes no memory until then)
+       MOON47.p47     the Moon phase on its own (needs nothing else; load it if you like)
+     Not ALMA47 at the top of the disk, and not its files loose in PROGRAMS: INST47 and DEL47 read
+     them from PROGRAMS/ALMA47/. The calculator cannot make a folder itself.
+  4. Eject the disk on the computer before you unplug the cable.
+The zip also holds:
+  listings/                   the same programs as text listings (INST47, ALMA47, UNI47, NAVINIT_FAST/_FULL, MOON47)
+  ALMA47_LABELS.txt           the labels of ALMA47, and the routines you can call yourself
+  p47u/                       the programs as sources with comments (INST47, ALMA47, UNI47, NAVINIT, MOON47);
+                              the comments cost no memory. Load the .p47: rejig cannot write READP / DELP yet
+  C47_Nav_User_Manual.pdf     the manual: every view, the labels, MOON47
+"""
+
+
 def quickstart(kb):
     q = open(os.path.join(PREV, 'c47', 'QUICKSTART.txt'), encoding='utf-8').read()
+    a, b = q.index('THE FILES: copy the folder PROGRAMS'), q.index('The old DM42 with the C47 firmware (64 KiB)')
+    q = q[:a] + FILES + q[b:]
     q = replace(q, ((title(OLD), title(NEW)),
                     ('WHAT IS NEW IN v2.5.0 "Clean Exit":', WHATSNEW),
+                    ('1. INSTALL  Load PROGRAMS/INST47.p47 (I/O menu, READP), then',
+                     '1. INSTALL  Load PROGRAMS/ALMA47/INST47.p47 (I/O menu, READP: open the folder ALMA47 in the\n'
+                     '           list of files), then'),
+                    ('           ALMA47 already in memory: it says ALMA47 IS IN: XEQ DEL47 and loads nothing.\n',
+                     '           ALMA47 already in memory: it says ALMA47 IS IN: XEQ DEL47 and loads nothing.\n'
+                     '           NO PROGRAMS/ALMA47 FOLDER: INST47 found no file in PROGRAMS/ALMA47/ and loaded\n'
+                     '           nothing. Copy the folder as in THE FILES above and XEQ "INST47" again.\n'),
                     ('MEMORY (program bytes, rejig): ALMA47 about 28.7 KB (with DEL47),',
                      'MEMORY (program bytes, rejig): ALMA47 about %.1f KB (with DEL47),' % (kb / 1000))), 'QUICKSTART')
     return q.replace('_v2.5.0.zip', '_v2.6.0.zip').replace('not part of v2.2 - v2.5.', 'not part of v2.2 - v2.6.')
@@ -170,21 +204,25 @@ def c47_r47():
         src = os.path.join(tmp, 'ALMA47.txt')
         write(src, one(lines(SRC)))
         B.SRC = {MODEL: src}
-        sizes = B.build(OUT, sub=True)              # c47_r47/PROGRAMS/INST47, PROGRAMS/ALMA47/
+        sizes = B.build(OUT, sub=True, check=True)              # c47_r47/PROGRAMS/INST47, PROGRAMS/ALMA47/
         names = B.variables(src, *B.INIT.values())
+    app = B.app_dir(ONE, True)                      # everything in PROGRAMS/ALMA47/: INST47 too, and MOON47
+    for ext in ('.p47', '.txt'):
+        os.replace(os.path.join(ONE, 'PROGRAMS', 'INST47' + ext), os.path.join(app, 'INST47' + ext))
+        shutil.copyfile(os.path.join(PREV, 'c47', 'MOON47' + ext), os.path.join(app, 'MOON47' + ext))
+    for n in ('MOON47.txt', 'MOON47.p47'):          # v2.6.0 before the one folder had them here
+        if os.path.exists(os.path.join(ONE, n)):
+            os.remove(os.path.join(ONE, n))
     write(os.path.join(ONE, 'ALMA47_LABELS.txt'), labels())
     os.makedirs(os.path.join(ONE, 'p47u'), exist_ok=True)
-    app = B.app_dir(ONE, True)
     alma = lines(os.path.join(app, 'ALMA47.txt'))
     progs = B.programs(alma) + ['NAVINIT']
     for name, text, listing in (('ALMA47', p47u(), alma),
-                                ('INST47', B.inst47_p47u(B.FOLDER + '/', VERSION), lines(os.path.join(ONE, 'PROGRAMS', 'INST47.txt'))),
+                                ('INST47', B.inst47_p47u(B.FOLDER + '/', VERSION, check=True), lines(os.path.join(app, 'INST47.txt'))),
                                 ('UNI47', B.uni47_p47u(names, progs, VERSION), lines(os.path.join(app, 'UNI47.txt')))):
         assert B.strip_p47u(text) == listing, 'p47u/%s.p47u is not the .p47' % name
         write(os.path.join(ONE, 'p47u', name + '.p47u'), text[:-1] if text[-1] == '' else text)
     write(os.path.join(ONE, 'QUICKSTART.txt'), quickstart(sizes[MODEL]['ALMA47'][1]).rstrip('\n').split('\n'))
-    for n in ('MOON47.txt', 'MOON47.p47'):
-        shutil.copyfile(os.path.join(PREV, 'c47', n), os.path.join(ONE, n))
     shutil.copyfile(os.path.join(PREV, 'c47', 'p47u', 'MOON47.p47u'), os.path.join(ONE, 'p47u', 'MOON47.p47u'))
 
 
@@ -210,10 +248,8 @@ def zips():
     app = B.app_dir(ONE, True)
     files = {
         'Almanac47_C47_R47_v%s.zip' % VERSION: ('Almanac47_C47_R47', [
-            (j(ONE, 'PROGRAMS', 'INST47.p47'), 'PROGRAMS/INST47.p47'), (j(ONE, 'MOON47.p47'), 'PROGRAMS/MOON47.p47')] +
-            [(j(app, n + '.p47'), 'PROGRAMS/ALMA47/%s.p47' % n) for n in ('ALMA47', 'NAVINIT', 'NAVFULL', 'UNI47')] +
-            [(j(ONE, 'PROGRAMS', 'INST47.txt'), 'listings/INST47.txt'), (j(app, 'ALMA47.txt'), 'listings/ALMA47.txt'),
-             (j(app, 'UNI47.txt'), 'listings/UNI47.txt'), (j(ONE, 'MOON47.txt'), 'listings/MOON47.txt')] +
+            (j(app, n + '.p47'), 'ALMA47/%s.p47' % n) for n in ('INST47', 'ALMA47', 'NAVINIT', 'NAVFULL', 'UNI47', 'MOON47')] +
+            [(j(app, n + '.txt'), 'listings/%s.txt' % n) for n in ('INST47', 'ALMA47', 'UNI47', 'MOON47')] +
             [(j(c0, n), 'listings/' + n) for n in ('NAVINIT_FAST.txt', 'NAVINIT_FULL.txt')] +
             [(j(ONE, n), n) for n in ('QUICKSTART.txt', 'ALMA47_LABELS.txt')] +
             [(j(ONE, 'p47u', n + '.p47u'), 'p47u/%s.p47u' % n) for n in ('INST47', 'ALMA47', 'UNI47', 'MOON47')] +

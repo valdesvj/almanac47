@@ -12,14 +12,20 @@ FIRMWARE: a C47 / R47 firmware with ATEXT, GRFNT and the STRUCT commands: 00.109
 DELP in a program). On the older public firmware 00.109.04.00b0 use the v1.1.0 release
 (Almanac47_C47_R47_fw0400b0_v1.1.0.zip).
 
-THE FILES: copy the folder PROGRAMS of this zip onto the calculator's disk (USB), as it is
-  PROGRAMS/INST47.p47         the installer: the only program you load yourself
-  PROGRAMS/ALMA47/            the folder of ALMA47 (INST47 and DEL47 read it; keep it there):
-    ALMA47.p47                the 27 programs that stay on the calculator (the menu and every view) and DEL47
-    NAVINIT.p47               NAVINIT FAST: the matrices, valid 2026-2030 (a fitted series: smaller and faster)
-    NAVFULL.p47               NAVINIT FULL: the matrices, valid 2000-2050 (VSOP87 and Meeus: about twice the memory)
-    UNI47.p47                 the uninstaller (read by DEL47; it takes no memory until then)
-  PROGRAMS/MOON47.p47         the Moon phase on its own (needs nothing else)
+THE FILES: one folder, ALMA47, that goes INSIDE the folder PROGRAMS of the calculator's disk.
+  1. Connect the calculator to the computer by USB: it shows as a disk, with a folder PROGRAMS.
+  2. Copy the folder ALMA47 of this zip into that folder PROGRAMS (open PROGRAMS, then paste).
+  3. Check that the disk now has PROGRAMS/ALMA47/ with:
+       INST47.p47     the installer: the only program you load yourself
+       ALMA47.p47     the 27 programs that stay on the calculator (the menu and every view) and DEL47
+       NAVINIT.p47    NAVINIT FAST: the matrices, valid 2026-2030 (a fitted series: smaller and faster)
+       NAVFULL.p47    NAVINIT FULL: the matrices, valid 2000-2050 (VSOP87 and Meeus: about twice the memory)
+       UNI47.p47      the uninstaller (read by DEL47; it takes no memory until then)
+       MOON47.p47     the Moon phase on its own (needs nothing else; load it if you like)
+     Not ALMA47 at the top of the disk, and not its files loose in PROGRAMS: INST47 and DEL47 read
+     them from PROGRAMS/ALMA47/. The calculator cannot make a folder itself.
+  4. Eject the disk on the computer before you unplug the cable.
+The zip also holds:
   listings/                   the same programs as text listings (INST47, ALMA47, UNI47, NAVINIT_FAST/_FULL, MOON47)
   ALMA47_LABELS.txt           the labels of ALMA47, and the routines you can call yourself
   p47u/                       the programs as sources with comments (INST47, ALMA47, UNI47, NAVINIT, MOON47);
@@ -29,11 +35,14 @@ The old DM42 with the C47 firmware (64 KiB): Almanac47_DM42_C47firmware_v2.6.0.z
 stars) with its reduced NAVINIT_LITTLE and a MOON47 of its own; needs a DM42 firmware package with STRUCT
 (1, 2 or 3: at most 10 IF / DO / REPEAT a program); see its README_DM42.txt. The DM42n runs ALMA47. The almanac tables (TBL) of earlier versions are not part of v2.2 - v2.6.
 
-1. INSTALL  Load PROGRAMS/INST47.p47 (I/O menu, READP), then
+1. INSTALL  Load PROGRAMS/ALMA47/INST47.p47 (I/O menu, READP: open the folder ALMA47 in the
+           list of files), then
              XEQ "INST47"    (NAVINIT FAST, 2026-2030)   or   XEQ "INST47F"   (NAVINIT FULL, 2000-2050)
            It loads NAVINIT from PROGRAMS/ALMA47/, runs it (it takes a while: it builds the matrices),
            deletes it, loads ALMA47 and deletes itself. It ends with ALMA47 READY: XEQ ALMA47.
            ALMA47 already in memory: it says ALMA47 IS IN: XEQ DEL47 and loads nothing.
+           NO PROGRAMS/ALMA47 FOLDER: INST47 found no file in PROGRAMS/ALMA47/ and loaded
+           nothing. Copy the folder as in THE FILES above and XEQ "INST47" again.
 2. REMOVE   XEQ "DEL47": it reads PROGRAMS/ALMA47/UNI47.p47, which deletes the programs of ALMA47 (and a
            NAVINIT left in memory) and every variable they use (the matrices, TZ, TZLT, DATE, UTC, LAT, LON
            ...), then itself: ALMA47 DELETED. Your programs, numbered registers and flags are not touched.

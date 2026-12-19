@@ -9317,7 +9317,13 @@ LBL "DEL47"                             ; DEL47 - removes ALMA47: reads the unin
 LBL? "UNI47"                            ; UNI47 in memory already (a run stopped before its end)?
 GTO 01                                  ; yes: run it
 "ALMA47/UNI47"                          ; the file PROGRAMS/<X>.p47
+SF ‘IGN1ER’                             ; a missing file must not stop DEL47 with an error
 READP                                   ; load it (it takes no memory until now)
+FC?C ‘IGN1ER’                           ; not read?
+GTO 08                                  ; yes: say where the folder goes; nothing is deleted
 LBL 01
 XEQ "UNI47"                             ; UNI47: it deletes this program too, then itself; DELP drops the return stack, so it never comes back here
+LBL 08                                  ; UNI47 not found: the folder ALMA47 is not in PROGRAMS on the disk
+"NO PROGRAMS/ALMA47 FOLDER"             ; the message
+RTN
 END                                     ; the end of DEL47

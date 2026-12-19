@@ -27,6 +27,12 @@ REL = '--release' in sys.argv                                      # build/v2.5.
 DISK = os.path.join(ROOT, 'build', 'v' + os.environ.get('REL', '2.5.0')) if REL else B.OUT
 MODELS = [m for m in ('c47', 'r47', 'c47_r47') if os.path.isdir(os.path.join(DISK, m))]   # c47_r47: v2.6.0's one file
 M0 = MODELS[0] if MODELS else 'c47'
+
+
+def inst_path(model):
+    """INST47 on the disk: PROGRAMS/INST47 (v2.5.0) or in the folder, PROGRAMS/ALMA47/INST47 (v2.6.0)"""
+    one = os.path.join(B.app_dir(os.path.join(DISK, model), SUB), 'INST47.p47')
+    return os.path.relpath(one, os.path.join(DISK, model))[:-4] if os.path.exists(one) else 'PROGRAMS/INST47'
 SUB = REL
 SIM = os.environ.get('C47SIM', os.path.expanduser('~/opt/c43/build.sim/src/c47-gtk/c47'))
 RES = SIM.split('/build')[0] + '/res' if '/build' in SIM else os.path.join(os.path.dirname(SIM), 'res')
@@ -102,8 +108,8 @@ def main():
         alll = re.findall(r'^LBL "([^"]+)"', open(os.path.join(B.app_dir(os.path.join(DISK, model), SUB), 'ALMA47.txt'), encoding='utf-8').read(), re.M)
         for entry in ('INST47', 'INST47F'):
             d = disk(model)
-            out, err = sim(d, ['readp TSET.p47', 'readp PROGRAMS/INST47.p47', 'xeq %s' % entry, 'puts "X=[reg X]"',
-                               'savest %s/s1.s47' % d, 'readp PROGRAMS/INST47.p47', 'xeq INST47', 'puts "X=[reg X]"',
+            out, err = sim(d, ['readp TSET.p47', 'readp %s.p47' % inst_path(model), 'xeq %s' % entry, 'puts "X=[reg X]"',
+                               'savest %s/s1.s47' % d, 'readp %s.p47' % inst_path(model), 'xeq INST47', 'puts "X=[reg X]"',
                                'savest %s/s2.s47' % d, 'xeq DEL47', 'puts "X=[reg X]"', 'savest %s/s3.s47' % d])
             xs = [l[2:] for l in out if l.startswith('X=')]
             l1, m1, v1 = state(d + '/s1.s47')
@@ -120,6 +126,27 @@ def main():
             ok(xs[2:3] == ['ALMA47 DELETED'] and sorted(l3) == sorted(lab0 + inst) and set(v3) <= set(var0) | {'TKEY'},
                '%s %-7s DEL47: only TSET and INST47 left, variables left %s' % (model, entry, sorted(set(v3) - set(var0))))
             shutil.rmtree(d, ignore_errors=True)
+
+    # 6. (v2.6.0) the folder ALMA47 not in PROGRAMS: INST47 and DEL47 say so, load and delete nothing
+    if 'IGN1ER' in open(os.path.join(DISK, M0, inst_path(M0) + '.txt'), encoding='utf-8').read():
+        d = disk(M0)
+        alma = os.path.join(d, 'ALMA47.p47')
+        shutil.copyfile(os.path.join(B.app_dir(d, SUB), 'ALMA47.p47'), alma)
+        shutil.copyfile(os.path.join(d, inst_path(M0) + '.p47'), os.path.join(d, 'INST47.p47'))   # INST47 alone
+        shutil.rmtree(B.app_dir(d, SUB))
+        out, err = sim(d, ['readp TSET.p47', 'readp INST47.p47', 'xeq INST47', 'puts "X=[reg X]"',
+                           'savest %s/s7.s47' % d, 'readp ALMA47.p47', 'savest %s/s8.s47' % d, 'xeq DEL47',
+                           'puts "X=[reg X]"', 'savest %s/s9.s47' % d])
+        xs = [l[2:] for l in out if l.startswith('X=')]
+        l7, m7, v7 = state(d + '/s7.s47')
+        l8, m8, v8 = state(d + '/s8.s47')
+        l9, m9, v9 = state(d + '/s9.s47')
+        ok(not err and xs[:1] == [B.NOFOLDER] and sorted(l7) == sorted(lab0 + ['INST47', 'INST47F'])
+           and set(v7) <= set(var0) | {'TKEY'},
+           '%s no folder PROGRAMS/ALMA47: INST47 says %r, no error, nothing loaded %s' % (M0, B.NOFOLDER, err[:2]))
+        ok(xs[1:2] == [B.NOFOLDER] and sorted(l9) == sorted(l8) and m9 == m8,
+           '%s no folder: DEL47 says so and deletes nothing' % M0)
+        shutil.rmtree(d, ignore_errors=True)
 
     # 5. v2.4.0 (27 programs, no DEL47) removed by UNI47 loaded by hand
     d = disk(M0)
@@ -141,7 +168,7 @@ def main():
     T.testcopy(os.path.join(B.app_dir(os.path.join(DISK, M0), SUB), 'ALMA47.txt'), t)
     alma = [x for l in B.lines(t) for x in ({'Date→ⅅ': ['RCL "DATE"', 'x→ⅅ'], 'Time→ℸ': ['RCL "UTC"', 'H.MS→ℸ']}.get(l, [l]))]
     B.p47(alma, os.path.join(B.app_dir(d, SUB), 'ALMA47.p47'))
-    out, err = sim(d, ['readp TSET.p47', 'readp PROGRAMS/INST47.p47', 'xeq INST47', 'xeq TSET', 'xeq ALMA47']
+    out, err = sim(d, ['readp TSET.p47', 'readp %s.p47' % inst_path(M0), 'xeq INST47', 'xeq TSET', 'xeq ALMA47']
                    + ['press R/S'] * 5 + ['puts "X=[reg X]"', 'savest %s/s4.s47' % d, 'xeq DEL47', 'puts "Y=[reg X]"',
                                           'savest %s/s5.s47' % d])
     _, _, v4 = state(d + '/s4.s47')

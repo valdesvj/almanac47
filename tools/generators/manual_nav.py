@@ -1,4 +1,4 @@
-# manual_nav.py - part 1 of the user manual: using ALMA47 on the C47 / R47 (v2.5.0, the STRUCT build), the views,
+# manual_nav.py - part 1 of the user manual: using ALMA47 on the C47 / R47 (v2.6.0, the STRUCT build), the views,
 # the labels, MOON47.
 # Run through build_manual.py (exec): uses its S, P, B, styles, tables, DOCS and ROOT.
 import re as _re
@@ -7,8 +7,8 @@ import build_struct_src as _B
 import build_release_c47 as _R
 
 C47DOCS = os.path.join(DOCS, 'c47')                 # the screens of v2.3.0 (c47_struct_shots.py --next)
-VERSION = '2.5.0'                                   # v2.5.0: installed and removed by programs (tools/build_release_v250.py)
-NAME = 'Clean Exit'
+VERSION = '2.6.0'                                   # v2.6.0: one file for the C47 and the R47, one folder (tools/build_release_v260.py)
+NAME = 'One File'
 
 
 def img(name, frac=0.49, where=None):
@@ -30,14 +30,17 @@ S += [P('Almanac 47 v%s' % VERSION, title),
       P('Celestial navigation on the SwissMicros C47 / R47 — user manual — version %s (%s)' % (VERSION, NAME), sub),
       Spacer(1, 6),
       P('What is new in v%s "%s"' % (VERSION, NAME), h2)] + B([
-      '<b>Installed by a program.</b> Copy the PROGRAMS folder of the zip to the calculator, load <b>INST47</b> and '
-      'XEQ "INST47" (or "INST47F" for the FULL matrices): it loads NAVINIT from PROGRAMS/ALMA47/, runs it, deletes it, '
-      'loads ALMA47 and deletes itself (section 2).',
-      '<b>Removed by a program.</b> <b>XEQ "DEL47"</b> reads the uninstaller UNI47 from the same folder: it deletes every '
-      'program and every variable of ALMA47 (the matrices, LAT, LON, TZ ...) and then itself. Nothing is left behind.',
-      '<b>Faster again:</b> ALMA47 is 27 programs with their ENDs, as in v2.4.0 (each RTN walks only its own program). '
-      'The screens and results are those of v2.4.0. It needs a firmware where READP and DELP run in a program '
-      '(master of 29 Nov 2026 or later).',
+      '<b>One file for the C47 and the R47.</b> The R47 has its arrow keys one row lower than the C47. ALMA47 now finds '
+      'the keyboard itself (KTYP of key code 71: the shift key on a C47, the down arrow on an R47) and reads the arrows '
+      'where they are: the same file on both, no R47 zip any more. A small routine, KEYC, does it after each key; it '
+      'stores nothing and keeps your stack.',
+      '<b>One folder.</b> Everything is in the folder ALMA47: copy it into PROGRAMS on the calculator\'s disk, load '
+      'PROGRAMS/ALMA47/INST47 and XEQ "INST47" (section 2). If the folder is not in PROGRAMS, INST47 and DEL47 say '
+      '<b>NO PROGRAMS/ALMA47 FOLDER</b> and change nothing.',
+      'The screens and results are those of v2.5.0.',
+      '<b>From v2.5.0 "Clean Exit":</b> INST47 installs ALMA47 (it runs NAVINIT, deletes it, loads ALMA47 and deletes '
+      'itself); XEQ "DEL47" removes every program and variable of ALMA47; ALMA47 is 27 programs with their ENDs (fast). '
+      'They need a firmware where READP and DELP run in a program (master of 29 Nov 2026 or later).',
       '<b>From v2.4.0 "Here and Now":</b>',
       '<b>Here and now with R/S.</b> ALMA47 asks your time zone <b>TZ</b> first (hours east, −5 for UTC−5; R/S keeps '
       'the last one), then offers the calculator\'s own date and time, turned into UT (UT = clock − TZ), as DATE and '
@@ -56,7 +59,7 @@ S += [P('Almanac 47 v%s' % VERSION, title),
         'C47\'s structured programming commands — IF … ELSE … ENDIF, DO … WHILE … ENDDO, REPEAT … UNTIL — and has no GTO '
         'at all; Free42, Plus42, the DM42 and HP-42S firmware do not have these commands. It carries all the speed work '
         'done since v2.1.0: the same pages, drawn with far fewer steps (section 6). <b>Free42 / Plus42 / DM42 with the '
-        'stock firmware:</b> the zip Almanac47_Free42_DM42_v2.5.0.zip (the programs of v2.1.0, keeping your stack, UT / LT on +/-, TZ asked first) and '
+        'stock firmware:</b> the zip Almanac47_Free42_DM42_v2.6.0.zip (the programs of v2.1.0, keeping your stack, UT / LT on +/-, TZ asked first) and '
         'its manual, Almanac47_Free42_Manual.pdf.'),
       P('<b>New in v2.2.1:</b> ALMA47 and MOON47 give you back your stack (X … D of the 8 levels) and LASTx when they '
         'end, and use only part of the numbered registers (ALMA47 R07–R98, MOON47 R07–R65; the others stay yours). On '
@@ -73,17 +76,17 @@ S += [P('Almanac 47 v%s' % VERSION, title),
       P('1. What to load', h2),
       prose_tbl([
           ['File', 'What it is'],
-          ['PROGRAMS/INST47', 'the installer, the only program you load yourself: XEQ "INST47" (FAST) or "INST47F" (FULL)'],
+          ['PROGRAMS/ALMA47/INST47', 'the installer, the only program you load yourself: XEQ "INST47" (FAST) or "INST47F" (FULL)'],
           ['PROGRAMS/ALMA47/ALMA47', 'the programs that stay on the calculator: the menu and every view, and DEL47. On the '
                      'calculator only ALMA47 has a name; its routines are N01, N02 … (section 7)'],
           ['PROGRAMS/ALMA47/NAVINIT', 'NAVINIT FAST: builds the matrices of a series fitted to 2026–2030 (smaller and faster)'],
           ['PROGRAMS/ALMA47/NAVFULL', 'NAVINIT FULL: the full series, valid 2000–2050 (VSOP87 and Meeus, about twice the '
                            'memory). INST47 runs one of them and deletes it'],
           ['PROGRAMS/ALMA47/UNI47', 'the uninstaller, read from the folder by XEQ "DEL47" (it takes no memory until then)'],
-          ['PROGRAMS/MOON47', 'the Moon phase on its own, from the clock (section 8); needs nothing else'],
+          ['PROGRAMS/ALMA47/MOON47', 'the Moon phase on its own, from the clock (section 8); needs nothing else: load it if you like'],
           ['ALMA47_LABELS.txt', 'the labels of ALMA47 and the routines you can call yourself'],
           ['p47u/', 'the same programs as rejig sources (.p47u) with comments, for the PROGRAMS folder of the C47']],
-          [32 * mm, 148 * mm]),
+          [52 * mm, 128 * mm]),
       P('Each comes as .p47 (load it as it is) and as .txt (the listing). The old DM42 with the C47 firmware (64 KiB) has '
         'its own zip with NAVLITTLE (section 9). The almanac tables (TBL) of earlier versions are not part of v2.2 / v2.3 '
         '(they stay in the repository).', small),
@@ -91,11 +94,16 @@ S += [P('Almanac 47 v%s' % VERSION, title),
       'The C47 needs a firmware with <b>ATEXT</b>, <b>GRFNT</b> and the <b>STRUCT</b> commands: 00.109.05.00a0.ALPHA '
       '(5 Oct 2026) or later. The screens write their text with ATEXT in GRFNT 21 (the tinyFont, GRFNT 10, on the '
       'charts); only the body symbols are drawn with AGRAPH. On the older firmware 00.109.04.00b0 use the v1.1.0 release.',
-      '<b>Install:</b> copy the PROGRAMS folder of the zip onto the calculator\'s disk (USB), so that it has '
-      'PROGRAMS/INST47.p47 and the folder PROGRAMS/ALMA47/. Load INST47 (READP in the I/O menu) and <b>XEQ "INST47"</b> '
-      '(<b>XEQ "INST47F"</b> for the FULL matrices). It takes a while (NAVINIT builds the matrices) and ends with ALMA47 '
-      'READY: XEQ ALMA47; INST47 and NAVINIT are deleted, the matrices stay. If ALMA47 is in memory already it says '
-      'ALMA47 IS IN: XEQ DEL47 and loads nothing.',
+      '<b>Copy the folder:</b> connect the calculator by USB (it shows as a disk with a folder PROGRAMS) and copy the '
+      'folder <b>ALMA47</b> of the zip <b>into PROGRAMS</b>. The disk must then have PROGRAMS/ALMA47/ with INST47.p47, '
+      'ALMA47.p47, NAVINIT.p47, NAVFULL.p47, UNI47.p47 and MOON47.p47. Not ALMA47 at the top of the disk, and not its '
+      'files loose in PROGRAMS: INST47 and DEL47 read them from PROGRAMS/ALMA47/, and the calculator cannot make a '
+      'folder itself. Eject the disk before you unplug the cable.',
+      '<b>Install:</b> load PROGRAMS/ALMA47/INST47.p47 (READP in the I/O menu: open the folder ALMA47 in the list) and '
+      '<b>XEQ "INST47"</b> (<b>XEQ "INST47F"</b> for the FULL matrices). It takes a while (NAVINIT builds the matrices) '
+      'and ends with ALMA47 READY: XEQ ALMA47; INST47 and NAVINIT are deleted, the matrices stay. If ALMA47 is in memory '
+      'already it says ALMA47 IS IN: XEQ DEL47 and loads nothing. If it finds no file in PROGRAMS/ALMA47/ it says NO '
+      'PROGRAMS/ALMA47 FOLDER and loads nothing: copy the folder and try again.',
       '<b>Remove (or before a new version):</b> <b>XEQ "DEL47"</b>. It reads UNI47 from PROGRAMS/ALMA47/, which deletes '
       'the 28 programs and every variable ALMA47 and NAVINIT use, then itself, and shows ALMA47 DELETED. Numbered '
       'registers, flags and your own programs are not touched. Updating from v2.4.0 (27 programs, no DEL47): load '
@@ -297,7 +305,7 @@ S += [P('9. NAVLITTLE: the old DM42 with the C47 firmware', h2),
         '(the program ALMA47) with its own reduced <b>NAVINIT_LITTLE</b> (only the Sun series, valid 2000–2050, the '
         'nutation and the stars: 8.7 KB instead of 28.5 or 57.8 KB) and a <b>MOON47</b> of its own. No menu: the '
         'ALMANAC page straight after the inputs (the Moon and planet rows taken by the next stars), ▲ / ▼ one hour later / '
-        'earlier, 9 SNAP, +/- UT or LT (as ALMA47), + ends. They are in their own zip, Almanac47_DM42_C47firmware_v2.5.0.zip, '
+        'earlier, 9 SNAP, +/- UT or LT (as ALMA47), + ends. They are in their own zip, Almanac47_DM42_C47firmware_v2.6.0.zip, '
         'with README_DM42.txt.'),
       prose_tbl([['Firmware', 'ATEXT', 'GRFNT', 'STRUCT'],
                  ['00.109.05.00a0.ALPHA or later: C47, R47, DM42n', 'in', 'in', 'in (255 a series per program)'],
