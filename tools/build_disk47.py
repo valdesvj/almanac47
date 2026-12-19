@@ -229,7 +229,7 @@ def build(out, sub):
     """out/<c47|r47>/: PROGRAMS/INST47 and the application's folder (.p47, and .txt but for NAVINIT); only these two
     are replaced in out/<model>/. Returns {model: {name: (steps, bytes)}}."""
     pfx = FOLDER + '/' if sub else '../' + FOLDER + '/'
-    names = variables(SRC['c47'], SRC['r47'], *INIT.values())
+    names = variables(*SRC.values(), *INIT.values())
     sizes = {}
     for model, src in SRC.items():
         base = os.path.join(out, model)
