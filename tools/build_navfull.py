@@ -49,7 +49,7 @@ PROG = os.path.join(ROOT, 'programs')
 OUT = os.path.join(ROOT, 'build')
 
 KEEP = ['ALMF', 'HALMV', 'ALMT', 'HORZ', 'HALMH', 'STXT', 'SUNA', 'STAR', 'MOON', 'PLAN', 'CHZ', 'SUNRISE', 'PHAS',
-        'SBRT', 'SNMU', 'TGET', 'PTXS', 'PTXT', 'HANIM', 'ALLSKY', 'WPLS', 'CACHE']
+        'SBRT', 'SNMU', 'TGET', 'CLD', 'PTXS', 'PTXT', 'HANIM', 'ALLSKY', 'WPLS', 'CACHE']
 INIT = ['MATA', 'MATST', 'MATM', 'MATP']
 WARNING = 'DOES NOT REPLACE THE NAUTICAL ALMANAC'
 TXT_TABLES = True          # NAVTXT reads the almanac tables (TBL) when they are loaded
@@ -109,11 +109,17 @@ def no_tables(progs):
     series. Removes TGET, the table hooks in SUNA, MOON, PLAN, BODY (flags 10 and 11)
     and the "T" letter of the screens. The "X" letter (flag 12, date outside the FAST
     period) stays. The Python version keeps the tables option."""
-    p = {n: '\n'.join(L) + '\n' for n, L in progs.items() if n != 'TGET'}
+    p = {n: '\n'.join(L) + '\n' for n, L in progs.items() if n not in ('TGET', 'CLD')}
     import gencache
     p['CACHE'] = '\n'.join(gencache.program(False)) + '\n'          # no flag 11 (table Moon)
     # SUNA: table override after the series, and SUNG goes straight to SUNF
     p['SUNA'] = cut(p['SUNA'], 'FS? 10\nXEQ 45\n')
+    # SUNA: L B R from the cubic tables when CLD deleted the series (flag 14)
+    p['SUNA'] = cut(p['SUNA'], 'FS? 14\nXEQ 46\nFS? 14\nGTO 47\n')
+    p['SUNA'] = cut(p['SUNA'], 'STO 73\nLBL 47\nDEG\n', 'STO 73\nDEG\n')
+    i = p['SUNA'].index('LBL 46\nRCL 70\n7\nXEQ "TGET"\nX<0?\nRTN\n')       # LBL 46 to its RTN (also optimised: navopt)
+    j = p['SUNA'].index('RTN\n', i + len('LBL 46\nRCL 70\n7\nXEQ "TGET"\nX<0?\nRTN\n')) + 4
+    p['SUNA'] = p['SUNA'][:i] + p['SUNA'][j:]
     p['SUNA'] = cut(p['SUNA'], 'LBL 45\nRCL 70\n0\nXEQ "TGET"\nX<0?\nRTN\nSTO 81\nR↓\nSTO 77\nRCL 70\n6\nXEQ "TGET"\nX<0?\nRTN\nSTO 80\nRTN\n')
     p['SUNA'] = cut(p['SUNA'], 'LBL "SUNG"\nFC? 10\nGTO "SUNF"\nSTO 70\n0\nXEQ "TGET"\nX≥0?\nRTN\nRCL 70\n', 'LBL "SUNG"\n')
     # MOON: table lookup and the flag 11 (values from the tables)
@@ -128,9 +134,10 @@ def no_tables(progs):
     # screens: "T" letter (FS? 11 XEQ 29, LBL 29 "T" ...)
     for n in ('ALMF', 'ALMT', 'HALMV', 'HALMH', 'HORZ', 'HANIM', 'ALLSKY'):
         p[n] = cut(p[n], 'FS? 11\nXEQ 29\n')
-        p[n] = re.sub(r'LBL 29\n"T"\n(STO \d+\n)?RTN\n', '', p[n], count=1)
+        p[n], k = re.subn(r'LBL 29\n"T"\n(FS\? 13\n"C"\n)?(STO \d+\n)?RTN\n', '', p[n], count=1)
+        assert k == 1, 'no-tables: LBL 29 of %s' % n
     s = ''.join(p.values())
-    for bad in ('TGET', 'FS? 10', 'FC? 10', 'FS? 11', 'SF 11', 'CF 11'):
+    for bad in ('TGET', 'FS? 10', 'FC? 10', 'FS? 11', 'SF 11', 'CF 11', 'FS? 13', 'FS? 14', 'FS? 15'):
         assert bad not in s, 'no-tables: %s left' % bad
     return {n: v.rstrip('\n').split('\n') for n, v in p.items()}
 
@@ -308,7 +315,7 @@ def rename(lines, m):
         g = re.fullmatch(r'(LBL|XEQ|GTO) "(.+)"', l)
         if g and g.group(2) in m:
             l = '%s "%s"' % (g.group(1), m[g.group(2)])
-        elif g and g.group(2) != 'NAV' and g.group(1) != 'LBL':
+        elif g and g.group(2) not in ('NAV', 'CLD') and g.group(1) != 'LBL':
             raise ValueError('call to a label that is not in NAVFULL: %s' % l)
         out.append(l)
     return out
@@ -482,7 +489,7 @@ def build():
     def init_prog(title, names, bodies, valid):
         """ONE program with one name, INIT: the matrix builders become LBL 01-04 inside it,
         so after XEQ "INIT" only INIT has to be deleted (DELP)."""
-        out = (['LBL "INIT"'] + ['XEQ %02d' % (k + 1) for k in range(len(names))] + gencache.NEWMAT
+        out = (['LBL "INIT"', 'CF 14'] + ['XEQ %02d' % (k + 1) for k in range(len(names))] + gencache.NEWMAT
                + ['"%s"' % valid, 'STO "VAL"', '"MATRICES READY: %s"' % title, 'RTN'])      # VAL: shown by the NAV menu
         for k, (n, b) in enumerate(zip(names, bodies)):
             assert b[0] == 'LBL "%s"' % n and b[-1] == 'END', n
@@ -502,7 +509,7 @@ def build():
     if os.path.exists(old):
         os.remove(old)
     nt = no_tables(p21)
-    notbl = keywait(nav + [l for n in KEEP21 if n != 'TGET' for l in nt[n]])
+    notbl = keywait(nav + [l for n in KEEP21 if n not in ('TGET', 'CLD') for l in nt[n]])
     # build/        the files to load (short N01... labels from tools/labels/*.map)
     # build/dev/    other builds, also with short labels
     # build/dev/src/  every build with the original names (development, tests)
@@ -510,7 +517,7 @@ def build():
     src = os.path.join(dev, 'src')
     for name, L in (('NAVFULL', full), ('NAVFULL_NOTBL', notbl)):
         write(os.path.join(src, name + '.txt'), L)
-    mapping = fixed_map('NAVFULL', full)
+    mapping = fixed_map('NAVFULL', full, keep=('NAV', 'CLD'))
     with open(os.path.join(OUT, 'NAVFULL_LABELS.txt'), 'w', encoding='utf-8') as fh:
         fh.write('NAVFULL / NAVFULL_NOTBL - program labels\n'
                  '==========================================\n'
@@ -534,15 +541,15 @@ def build():
     nav_all = nav21(inp, autoinit=True)
     nav_comp = nav21(inp, gennav.COMPACT, autoinit=True)
     need = closure(nt, [c for c in calls(nav_comp) if c != 'INIT'])
-    comp = keywait(nav_comp + [l for n in KEEP21 if n in need and n != 'TGET' for l in nt[n]])
-    allf = keywait(nav_all + [l for n in KEEP21 if n != 'TGET' for l in nt[n]])
+    comp = keywait(nav_comp + [l for n in KEEP21 if n in need and n not in ('TGET', 'CLD') for l in nt[n]])
+    allf = keywait(nav_all + [l for n in KEEP21 if n not in ('TGET', 'CLD') for l in nt[n]])
     extra = {}
     # NAV + programs in one file, INIT in its own (NAVINIT_FAST or NAVINIT_FULL): one file of
     # 15-19 thousand lines gave "invalid data" in rejig. NAV runs INIT once and deletes it.
     for name, L in (('NAVALL', allf), ('NAVCOMP', comp)):
         write(os.path.join(src, name + '.txt'), L)
-        m = fixed_map(name, L, keep=('NAV', 'INIT'))
-        write(os.path.join(dev, name + '.txt'), rename_keep(L, m, ('NAV', 'INIT')))
+        m = fixed_map(name, L, keep=('NAV', 'INIT', 'CLD'))
+        write(os.path.join(dev, name + '.txt'), rename_keep(L, m, ('NAV', 'INIT', 'CLD')))
         with open(os.path.join(dev, name + '_LABELS.txt'), 'w', encoding='utf-8') as fh:
             fh.write('%s - program labels (NAV keeps its name; load NAVINIT_FAST or NAVINIT_FULL too:\n'
                      'the first NAV runs INIT, flag 81 remembers it; then delete INIT by hand; CF 81 before loading INIT again)\n\n' % name)
@@ -562,8 +569,8 @@ def build():
     txt = navtxt + [l for n in KEEP if n in needt for l in ntt[n]]
     L = txt
     write(os.path.join(src, 'NAVTXT.txt'), L)
-    m = fixed_map('NAVTXT', L, keep=('NAV', 'INIT'))
-    write(os.path.join(OUT, 'NAVTXT.txt'), rename_keep(L, m, ('NAV', 'INIT')))
+    m = fixed_map('NAVTXT', L, keep=('NAV', 'INIT', 'CLD'))
+    write(os.path.join(OUT, 'NAVTXT.txt'), rename_keep(L, m, ('NAV', 'INIT', 'CLD')))
     with open(os.path.join(OUT, 'NAVTXT_LABELS.txt'), 'w', encoding='utf-8') as fh:
         fh.write('NAVTXT - program labels (NAV keeps its name; load NAVINIT_FAST or NAVINIT_FULL too:\n'
                  'the first NAV runs INIT, flag 81 remembers it; then delete INIT by hand; CF 81 before loading INIT again).\n'

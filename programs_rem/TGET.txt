@@ -3,9 +3,12 @@ REM "TGET - GHA and Dec from the loaded almanac tables (program TBL)"
 REM "IN : Y = JD (UT1), X = body: 0 Sun, 1 Venus, 2 Mars, 3 Jupiter, 4 Saturn, 5 Moon, 6 Aries"
 REM "OUT: X = GHA, Y = Dec (deg), Moon also Z = HP, T = SD (arcmin), Aries Y = 0, X = -1 outside the table"
 REM "NEEDS: matrices TSU TVE TMA TJU TSA TMO TAR (run TBL once)   REGS: R00-R09, R35-R39"
-REM "flag 13 (CLD loaded a cubic table file ALCyyyy.d47): the cubic tables, LBL 40"
+REM "flag 13 (CLD loaded a cubic table file ALCyyyy.d47): the cubic tables, LBL 40; flag 15 alone: the automatic"
+REM "switch with no table in memory (LBL 48: CAUT tries the file of the year). Body 7: L B R of the Earth (cubic only)"
 FS? 13
 GTO 40
+FS? 15
+GTO 48
 DEG
 REM "body R00, JD R01, label 20+body selects the matrix (R09 = 0 GHA only, 1 +Dec, 2 +HP)"
 STO 00
@@ -195,10 +198,15 @@ DEG
 STO 00
 R↓
 STO 01
+LBL 39
 INDEX "CSU"
 XEQ 41
 X<0?
-RTN
+GTO 47
+RCL 00
+7
+X=Y?
+GTO 44
 4
 XEQ 43
 3600
@@ -284,6 +292,36 @@ LBL 46
 0
 RCL 39
 RTN
+LBL 44
+REM "body 7: the series' heliocentric L, B (rad), R (au) of the Earth from CSU columns 5-7: X = L, Y = B, Z = R"
+7
+XEQ 43
+STO 08
+6
+XEQ 43
+STO 09
+5
+XEQ 43
+STO 06
+RCL 08
+RCL 09
+RCL 06
+RTN
+LBL 48
+DEG
+STO 00
+R↓
+STO 01
+LBL 47
+REM "outside the cubic file (flag 15: automatic switch): CAUT loads the file of the year, then again (LBL 39);"
+REM "no file: X = -1, the series (CSER loaded them back when they were deleted)"
+FC? 15
+GTO 49
+RCL 01
+XEQ "CAUT"
+X<0?
+RTN
+GTO 39
 LBL 41
 REM "the indexed matrix at JD R01: JD0 R03, step R04, N R05; k = IP((JD - JD0) / step) from 1 to N - 3, t -> R06,"
 REM "weights w0-w3 of the nodes k-1 ... k+2 -> R35-R38, their first row (k + 1) -> R07; X = 0, or -1 outside"

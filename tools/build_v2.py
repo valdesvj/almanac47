@@ -139,7 +139,7 @@ def dm42():
         L = B.keywait(L)
         L = navmat.size(live(navhopt.nav_regs(navhopt.inputs(navhopt.loops(navmat.little(L)))), views=('ALMF',)))
         m = B.fixed_map('NAVLITTLE', L, keep=('NAV', 'INIT'))
-        short = B.rename_keep(L, m, ('NAV', 'INIT'))
+        short = B.rename_keep(L, m, ('NAV', 'INIT', 'CLD'))
         init = N.init_clean(D.init_dm42())
     B.write(os.path.join(OUT, 'dm42', 'NAVLITTLE.txt'), short)
     little = dict(D.LABEL_TEXT, NAV='no menu: asks DATE UTC LAT LON, then the ALMANAC screen; up / down one hour, + ends; '

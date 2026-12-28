@@ -9202,6 +9202,9 @@ J+
 STOEL
 REM "flag 10: tables loaded, SUNA, SUNG, MOO2 and PLN2 use them inside their period"
 CF 13
+CF 15
+FS? 14
+XEQ "CSER"
 SF 10
 "TBL 26-09-2026 TO 31-01-2027"
 RTN

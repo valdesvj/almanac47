@@ -1,8 +1,10 @@
 LBL "CLD"
 REM "CLD - load a cubic almanac table file (status C): X = its name, e.g. \"ALC2027\" for DATA/ALC2027.d47"
-REM "Written by tools/almanac/cubic47.py. The tables of TBL (TSU ... TAR) and an older cubic file are deleted first"
-REM "(one period in memory). Loaded: flags 10 and 13 set, TGET uses the cubic tables; X = the name. No file: flag 13"
-REM "clear, X = \"NO FILE\" (the series or the TBL tables as before)"
+REM "Written by tools/almanac/cubic47.py. The tables in memory (TBL: TSU ... TAR, or an older cubic file) are deleted"
+REM "first: one period in memory. Loaded: flags 10, 13 (cubic) and 15 (automatic switch, CAUT) set; the series of the"
+REM "Sun, the planets and the Moon (NAVINIT) are deleted, flag 14 (SUNA takes L B R from the tables); X = the name."
+REM "No file: X \"NO FILE\", flag 13 clear, the series back (CSER) when they were deleted."
+REM "FLAGS: 10 tables, 13 cubic tables, 14 series deleted, 15 automatic switch   VARIABLES: ALY (CAUT)"
 SF 'IGN1ER'
 DELITM "TSU"
 SF 'IGN1ER'
@@ -29,6 +31,7 @@ SF 'IGN1ER'
 DELITM "CSA"
 SF 'IGN1ER'
 DELITM "CMO"
+CF 13
 REM "IGN1ER still set after IMPORTr: the file was read"
 SF 'IGN1ER'
 IMPORTr
@@ -37,10 +40,111 @@ GTO 01
 CF 'IGN1ER'
 SF 10
 SF 13
+SF 15
+REM "the series are not needed while the tables cover the date: deleted (flag 14), CSER loads them again"
+SF 'IGN1ER'
+DELITM "VL"
+SF 'IGN1ER'
+DELITM "VB"
+SF 'IGN1ER'
+DELITM "VR"
+SF 'IGN1ER'
+DELITM "EEL"
+SF 'IGN1ER'
+DELITM "EEB"
+SF 'IGN1ER'
+DELITM "EER"
+SF 'IGN1ER'
+DELITM "VNL"
+SF 'IGN1ER'
+DELITM "VNB"
+SF 'IGN1ER'
+DELITM "VNR"
+SF 'IGN1ER'
+DELITM "MAL"
+SF 'IGN1ER'
+DELITM "MAB"
+SF 'IGN1ER'
+DELITM "MAR"
+SF 'IGN1ER'
+DELITM "JUL"
+SF 'IGN1ER'
+DELITM "JUB"
+SF 'IGN1ER'
+DELITM "JUR"
+SF 'IGN1ER'
+DELITM "SAL"
+SF 'IGN1ER'
+DELITM "SAB"
+SF 'IGN1ER'
+DELITM "SAR"
+SF 'IGN1ER'
+DELITM "ML"
+SF 'IGN1ER'
+DELITM "MB"
+SF 'IGN1ER'
+DELITM "MCL"
+SF 'IGN1ER'
+DELITM "MCB"
+SF 14
 RTN
 LBL 01
-CF 13
+XEQ "CSER"
 DROP
 "NO FILE"
+RTN
+LBL "CAUT"
+REM "CAUT - the automatic switch (TGET, flag 15): X = JD outside the tables in memory. Loads ALCyyyy.d47 of the"
+REM "year of the JD (CLD): X = 0. A year already tried (ALY): X = -1 and the series (CSER: NAVSER.d47)."
+REM "year = 2000 + IP((JD - 2451544.5) / 365.25): right from 2001 to 2099 (1 January 0 h is the first JD of a year)"
+REM "REGS: R02 year, R03 the name (TGET keeps R00, R01)"
+2451544.5
+-
+365.25
+÷
+IP
+2000
++
+STO 02
+REM "ALY: 0 STO+ makes it when it is missing (RCL of a missing variable stops the program)"
+0
+STO+ "ALY"
+DROP
+RCL "ALY"
+X=Y?
+GTO 02
+RCL 02
+STO "ALY"
+"ALC"
+STO 03
+RCL 02
+αIP 03
+RCL 03
+XEQ "CLD"
+FS? 13
+GTO 03
+LBL 02
+XEQ "CSER"
+-1
+RTN
+LBL 03
+0
+RTN
+LBL "CSER"
+REM "CSER - the series back when CLD deleted them (flag 14): DATA/NAVSER.d47 (tools/almanac/navser47.py, the"
+REM "series of NAVINIT_FAST). No file: X \"NO NAVSER\" and the program stops (copy NAVSER.d47 or run NAVINIT)"
+FC? 14
+RTN
+SF 'IGN1ER'
+"NAVSER"
+IMPORTr
+FC? 'IGN1ER'
+GTO 04
+CF 'IGN1ER'
+CF 14
+RTN
+LBL 04
+"NO NAVSER"
+STOP
 RTN
 END

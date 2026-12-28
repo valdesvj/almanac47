@@ -4,7 +4,7 @@ REM "IN : X = JD (UT1)"
 REM "OUT: X = GHA Sun, Y = Dec Sun, Z = GHA Aries (deg)"
 REM "     R73 = R (au), R74 = app. longitude, R76 = true obliquity, R80 = GHA Aries"
 REM "     R60-R64 = D M M' F Omega (deg), R66 = dpsi ('), R67 = deps (')"
-REM "NEEDS: matrices VL VB VR NU (XEQ MATA once)"
+REM "NEEDS: matrices VL VB VR NU (XEQ MATA once); with flag 14 (CLD deleted the series) NU and the cubic tables"
 REM "REGS: R50-R55 R60-R67 R70-R81"
 REM "main entry"
 REM "T = Julian centuries TT (UT1+69.2s) -> R54, tau = T/10 -> R50"
@@ -25,6 +25,12 @@ STO 50
 REM "series in radians: L (56 terms), B (3), R (7) via SER"
 RAD
 CF 12
+REM "flag 14 (CLD deleted the series): L B R from the cubic tables (TGET body 7, LBL 46); outside them TGET loads the"
+REM "next file or the series (then flag 14 is clear and the series run)"
+FS? 14
+XEQ 46
+FS? 14
+GTO 47
 REM "heliocentric L -> R71"
 INDEX "VL"
 1
@@ -44,6 +50,7 @@ STO 72
 RCL "VR"
 XEQ "SER"
 STO 73
+LBL 47
 DEG
 REM "geocentric longitude = L+180 -> R74, latitude = -B -> R75"
 RCL 71
@@ -252,6 +259,19 @@ RCL 54
 STO "SPI"
 -1
 STO "PQK"
+RTN
+LBL 46
+REM "L B R of the Earth from the cubic tables -> R71 R72 R73 (L > 0 from 2000), X < 0: not covered"
+RCL 70
+7
+XEQ "TGET"
+X<0?
+RTN
+STO 71
+R↓
+STO 72
+R↓
+STO 73
 RTN
 LBL 45
 REM "Sun (body 0) -> R81 GHA, R77 Dec, Aries (body 6) -> R80, unchanged if outside the table"

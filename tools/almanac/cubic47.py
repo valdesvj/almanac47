@@ -7,7 +7,8 @@
   python3 tools/almanac/cubic47.py 2027 --out DIR
 
 The values come from python/native/c47astro.py, the same series as the C47 programs, at equal steps (UT1):
-  CSU  the Sun, 4 days:      SHA, Dec, SD (arcmin), dpsi (arcsec, for GHA Aries)
+  CSU  the Sun, 4 days:      SHA, Dec, SD (arcmin), dpsi (arcsec, for GHA Aries), and the series' heliocentric
+                             L, B (rad), R (au) of the Earth: SUNA takes them when the series are deleted (flag 14)
   CVE CMA  Venus, Mars, 4 d:  SHA, Dec, HP (arcmin)
   CJU CSA  Jupiter, Saturn, 8 d: SHA, Dec, HP
   CMO  the Moon, 6 hours:     SHA, Dec, HP
@@ -16,7 +17,7 @@ the nodes; one node before the period and two after it, so the 4-point (cubic La
 cubic part (flag 13) has its nodes on both sides at every time of the period. The SHA is unwrapped (it may leave
 0-360: TGET adds GHA Aries and takes MOD 360). GHA Aries is the formula (GMST) + dpsi cos(eps) from CSU.
 Errors of the interpolation against the series, 2027 (tools/almanac/cubic47.py --check): below 0.02'."""
-import argparse, os, sys
+import argparse, math, os, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, 'python', 'native'))
 import c47astro as A
@@ -29,7 +30,8 @@ def values(name, j):
     """The columns of the matrix name at JD j (UT1)."""
     s = A.Sun(j)
     if name == 'CSU':
-        return [(s.gha - s.aries) % 360.0, s.dec, s.sd, s.dpsi]
+        tau = s.T / 10.0
+        return [(s.gha - s.aries) % 360.0, s.dec, s.sd, s.dpsi, A._ser(A.VL, tau), A._ser(A.VB, tau), A._ser(A.VR, tau)]
     if name == 'CMO':
         g, d, hp, _ = A.moon(s)
         return [(g - s.aries) % 360.0, d, hp]
@@ -37,10 +39,10 @@ def values(name, j):
     return [sha, d, hp]
 
 
-def unwrap(col):
+def unwrap(col, turn=360.0):
     out = [col[0]]
     for v in col[1:]:
-        out.append(out[-1] + (v - out[-1] + 180.0) % 360.0 - 180.0)
+        out.append(out[-1] + (v - out[-1] + turn / 2) % turn - turn / 2)
     return out
 
 
@@ -52,6 +54,8 @@ def matrix(name, j1, j2):
     rows = [values(name, j0 + k * h) for k in range(n)]
     cols = list(zip(*rows))
     cols[0] = unwrap(list(cols[0]))
+    if name == 'CSU':
+        cols[4] = unwrap(list(cols[4]), 2 * math.pi)                 # L: any whole turns (SUNA takes MOD 360)
     rows = [list(r) for r in zip(*cols)]
     head = [j0, h, n] + [0] * (len(rows[0]) - 3)
     return [head] + rows
@@ -101,7 +105,6 @@ def lag4(m, j, col):
 
 def aries(mats, j):
     """GHA Aries as TGET's cubic part: GMST + dpsi cos(eps0), eps0 the mean obliquity."""
-    import math
     d = j - 2451545.0
     eps = 23.4392911 - 0.0130042 * d / 36525.0
     eq = lag4(mats['CSU'], j, 3) / 3600.0 * math.cos(math.radians(eps))
@@ -109,9 +112,12 @@ def aries(mats, j):
 
 
 def get(mats, j, body):
-    """TGET with flag 13: body 0 Sun, 1-4 Venus Mars Jupiter Saturn, 5 Moon, 6 Aries -> (gha, dec[, hp]) or None."""
+    """TGET with flag 13: body 0 Sun, 1-4 Venus Mars Jupiter Saturn, 5 Moon, 6 Aries -> (gha, dec[, hp]),
+    7 the Earth's heliocentric (L, B, R) for SUNA, or None outside."""
     if lag4(mats['CSU'], j, 3) is None:
         return None
+    if body == 7:
+        return tuple(lag4(mats['CSU'], j, c) for c in (4, 5, 6))
     ar = aries(mats, j)
     if body == 6:
         return ar, 0.0
