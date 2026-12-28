@@ -1045,6 +1045,9 @@ XEQ "PTXS"
 RTN
 LBL 59
 "T"
+REM "the cubic tables (flag 13, CLD): C"
+FS? 13
+"C"
 STO 25
 RTN
 LBL 65

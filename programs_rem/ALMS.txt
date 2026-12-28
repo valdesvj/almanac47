@@ -343,6 +343,9 @@ RCL 12
 RTN
 LBL 29
 "T"
+REM "the cubic tables (flag 13, CLD): C"
+FS? 13
+"C"
 STO 43
 RTN
 LBL 65
