@@ -47,6 +47,7 @@ OUT = os.path.join(ROOT, 'build', 'free42')
 TEXTPROGS = ('STXT', 'ALMT')                # programs where + may join strings
 ANTFLAG = 97
 TFLAG = 91                             # flag 11 of the C47 programs (values from the tables)
+CFLAG = 93                             # flag 13 of the C47 programs (the cubic tables, CLD: not on Free42)
 WAITS = set()
 RLCD = [False]                         # the RLCD build: the LCD shows the screen only where the C47 does
 
@@ -372,6 +373,8 @@ def conv(L, name):
             out.append(l[:-2] + str(ANTFLAG))
         elif l in ('FS? 11', 'FC? 11', 'SF 11', 'CF 11'):     # flag 11 (Moon/Sun from the tables): on the
             out.append(l[:-2] + str(TFLAG))                   # HP-42S 11 is auto-execution: flag 91 instead
+        elif l in ('FS? 13', 'FC? 13', 'SF 13', 'CF 13'):     # flag 13 (the cubic tables of CLD, C47 only): on
+            out.append(l[:-2] + str(CFLAG))                   # the HP-42S 13 is a print flag: 93, never set
         else:
             out.append(l)
     bad = [l for l in out if l.endswith('#2') or l.split(' ')[0] in (

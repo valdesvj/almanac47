@@ -420,6 +420,8 @@ STO 26
 RTN
 LBL 29
 "T"
+FS? 13
+"C"
 RTN
 LBL 65
 "X"

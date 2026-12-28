@@ -1,0 +1,46 @@
+LBL "CLD"
+REM "CLD - load a cubic almanac table file (status C): X = its name, e.g. \"ALC2027\" for DATA/ALC2027.d47"
+REM "Written by tools/almanac/cubic47.py. The tables of TBL (TSU ... TAR) and an older cubic file are deleted first"
+REM "(one period in memory). Loaded: flags 10 and 13 set, TGET uses the cubic tables; X = the name. No file: flag 13"
+REM "clear, X = \"NO FILE\" (the series or the TBL tables as before)"
+SF 'IGN1ER'
+DELITM "TSU"
+SF 'IGN1ER'
+DELITM "TVE"
+SF 'IGN1ER'
+DELITM "TMA"
+SF 'IGN1ER'
+DELITM "TJU"
+SF 'IGN1ER'
+DELITM "TSA"
+SF 'IGN1ER'
+DELITM "TMO"
+SF 'IGN1ER'
+DELITM "TAR"
+SF 'IGN1ER'
+DELITM "CSU"
+SF 'IGN1ER'
+DELITM "CVE"
+SF 'IGN1ER'
+DELITM "CMA"
+SF 'IGN1ER'
+DELITM "CJU"
+SF 'IGN1ER'
+DELITM "CSA"
+SF 'IGN1ER'
+DELITM "CMO"
+REM "IGN1ER still set after IMPORTr: the file was read"
+SF 'IGN1ER'
+IMPORTr
+FC? 'IGN1ER'
+GTO 01
+CF 'IGN1ER'
+SF 10
+SF 13
+RTN
+LBL 01
+CF 13
+DROP
+"NO FILE"
+RTN
+END
