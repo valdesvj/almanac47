@@ -133,6 +133,9 @@ def program(tables, d0, d1, label):
         sys.stderr.write('%s  %2d blocks  %s .. %s  (%d numbers)\n' %
                          (mat, len(blocks), blocks[0][0], last, len(vals)))
     L += ['CF 13',                     # flag 13 clear: these tables, not a cubic file (CLD)
+          'CF 15',                     # no automatic switch to the cubic files (CAUT)
+          'FS? 14',                    # the series deleted by CLD: back from NAVSER.d47 (CSER)
+          'XEQ "CSER"',
           'SF 10',                     # flag 10: tables loaded (CF 10 = use the series)
           '"TBL %s TO %s"' % (d0.strftime('%d-%m-%Y'), d1.strftime('%d-%m-%Y')), 'RTN', 'END']
     sys.stderr.write('total %d numbers, %d program lines\n' % (count, len(L)))

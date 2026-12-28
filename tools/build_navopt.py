@@ -131,7 +131,7 @@ def c47(on=True, wait='50', post=None, menu=None):
             full = keywait(prune(full), wait)
             if post:
                 full = post(full)
-            short = B.rename(full, B.fixed_map('NAVFULL', full))
+            short = B.rename(full, B.fixed_map('NAVFULL', full, keep=('NAV', 'CLD')))
     return full, [l for l in short if l]
 
 
