@@ -122,7 +122,9 @@ class Calc:
         not in our font data: drawn here as '?'). Before a character, if x > 380 and the character
         would pass x 400: next line. After the text, x > 380: next line; below the bottom: row 0.
         X and Y get the offset to the next position added (a negative X or Y grows in magnitude).
-        GRMOD 0 sets the glyph pixels, 1 clears the glyph box first, 2 clears them, 3 flips them."""
+        GRMOD 0 sets the glyph pixels, 1 clears the glyph box first, 2 clears them, 3 flips them.
+        GRFNT 30 and 31 (the numeric font as the firmware scales it): only the glyphs of numfont.py (drawn by t47:
+        tools/generators/mknumfont.py), 32- and 24-row lines; another character, or GRMOD 1, is an error here."""
         import os, sys
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         from stdfont import STD, code as stdcode
@@ -130,17 +132,31 @@ class Calc:
             from tinyfont import TINY as STD
         LH = STD[0x41][3] + STD[0x41][4] + STD[0x41][5]       # line height = the glyph box (20 or 8)
         CP = 1 if getattr(self, 'grfnt', 20) == 21 else 0      # GRFNT 21: one column less per character (checked, FNTCHT)
+        NUM = None
+        if getattr(self, 'grfnt', 20) in (30, 31):                # GRFNT 30, 31: the numeric font, glyphs drawn by t47
+            import numfont
+            NUM = numfont.NUM[self.grfnt]; LH = numfont.LINE[self.grfnt]
+            if getattr(self, 'grmod', 0) == 1:
+                raise ValueError('ATEXT in GRFNT %d with GRMOD 1: not in the simulator' % self.grfnt)
         X, Y = int(self.s[0]), int(self.s[1])
         x, y = abs(X), abs(Y); x0 = x; line = y; mode = getattr(self, 'grmod', 0)
         ps = set(self.pix)
         t = str(text); i = 0
         while i < len(t):
             ch = t[i]; i += 1
-            cb, cg, ca, ra, rg, rb, rows = STD.get(stdcode(ch), STD[0x3f])
-            adv = cb + cg + ca - CP
-            if x > 380 and x + adv > 400:
-                x, line = x0, line - LH
-            on = {(line + rb + rg - 1 - r, x + cb + c) for r, v in enumerate(rows) for c in range(cg) if v >> (cg - 1 - c) & 1}
+            if NUM is not None:
+                if stdcode(ch) not in NUM:
+                    raise ValueError('ATEXT in GRFNT %d: %r is not in numfont.py' % (self.grfnt, ch))
+                adv, gx, gy, gw, rows = NUM[stdcode(ch)]
+                if x > 380 and x + adv > 400:
+                    x, line = x0, line - LH
+                on = {(line + gy + len(rows) - 1 - r, x + gx + c) for r, v in enumerate(rows) for c in range(gw) if v >> (gw - 1 - c) & 1}
+            else:
+                cb, cg, ca, ra, rg, rb, rows = STD.get(stdcode(ch), STD[0x3f])
+                adv = cb + cg + ca - CP
+                if x > 380 and x + adv > 400:
+                    x, line = x0, line - LH
+                on = {(line + rb + rg - 1 - r, x + cb + c) for r, v in enumerate(rows) for c in range(cg) if v >> (cg - 1 - c) & 1}
             on = {p for p in on if 0 <= p[0] < 240 and 0 <= p[1] < 400}
             if mode == 1:
                 # the firmware (showGlyphCode): the whole width of the glyph box is cleared, before GRFNT 21
@@ -511,7 +527,7 @@ class Calc:
                 # position in the register (from 0), -1 when it is not there
                 self.lastx = self.s[0]; self.push(D(str(self.rget(self.regkey(arg))).find(str(self.s[0])))); continue
             if op == 'REM': continue
-            if op == 'GRFNT' and not arg: self.grfnt = int(self.s[0]); continue   # font of ATEXT from X (10 tiny, 20 standard); X stays
+            if op == 'GRFNT' and not arg: self.grfnt = int(self.s[0]); continue   # font of ATEXT from X (10 tiny, 20 21 standard, 30 31 numeric); X stays
             if op == 'SNAP': self.snaps = getattr(self, 'snaps', []) + [list(self.pix)]; continue   # a picture of the screen
             if op == 'WSIZE': self.ws=int(arg); continue
             if op == 'REGS': self.regs_opened=True; continue

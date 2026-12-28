@@ -1,0 +1,192 @@
+LBL "CHGLY"
+REM "The chess glyphs (U+2654-U+265F, firmware 61d97c955) in ATEXT: GRFNT 31 on light squares, GRFNT 31 on dithered"
+REM "24 px squares with a halo (the black twin in GRMOD 2 at four one-pixel offsets, then the piece in GRMOD 0),"
+REM "GRFNT 30, GRMOD 3 drawn twice (nothing left), figurines in GRFNT 20 and 21. CHESSGLY_t47.png = its screen in t47."
+CLLCD
+WSIZE 24
+REM "the dithered squares: rows 110-133, x 10-297 (0x555555 and 0xAAAAAA in turn)"
+1
+GRMOD
+DROP
+10
+STO 10
+LBL 01
+RCL 10
+2
+MOD
+1
++
+5592405
+×
+SINT
+STO 11
+DROP
+110
+RCL 10
+AGRAPH 11
+DROP
+DROP
+1
+STO+ 10
+298
+RCL 10
+X<Y?
+GTO 01
+0
+GRMOD
+DROP
+REM "R12 the piece 0-11, R13 its glyph, R14 the black twin, R15 its x"
+31
+GRFNT
+DROP
+0
+STO 12
+LBL 02
+""
+STO 13
+RCL 12
+9812
++
+x→α 13
+DROP
+""
+STO 14
+RCL 12
+6
+X≤Y?
+GTO 03
++
+GTO 05
+LBL 03
+DROP
+LBL 05
+9812
++
+x→α 14
+DROP
+RCL 12
+24
+×
+13
++
+STO 15
+DROP
+REM "on a light square, row 160"
+160
+RCL 15
+ATEXT 13
+DROP
+DROP
+REM "on a dark square, row 111: the halo"
+2
+GRMOD
+DROP
+111
+RCL 15
+1
++
+ATEXT 14
+DROP
+DROP
+111
+RCL 15
+1
+-
+ATEXT 14
+DROP
+DROP
+112
+RCL 15
+ATEXT 14
+DROP
+DROP
+110
+RCL 15
+ATEXT 14
+DROP
+DROP
+0
+GRMOD
+DROP
+111
+RCL 15
+ATEXT 13
+DROP
+DROP
+REM "GRFNT 30, row 60, x 10 + 26 n; then GRMOD 3 twice at row 200: nothing left"
+30
+GRFNT
+DROP
+60
+RCL 12
+26
+×
+10
++
+ATEXT 13
+DROP
+DROP
+3
+GRMOD
+DROP
+200
+RCL 15
+ATEXT 13
+DROP
+DROP
+200
+RCL 15
+ATEXT 13
+DROP
+DROP
+0
+GRMOD
+DROP
+31
+GRFNT
+DROP
+1
+STO+ 12
+12
+RCL 12
+X<Y?
+GTO 02
+REM "figurines: 2.Nf3 Nc6 (white and black knight) in GRFNT 20 (x 10) and 21 (x 200), row 20"
+""
+STO 13
+"2."
+STO 13
+9816
+x→α 13
+"f3 "
+x→α 13
+9822
+x→α 13
+"c6"
+x→α 13
+DROP
+DROP
+DROP
+DROP
+20
+GRFNT
+DROP
+20
+10
+ATEXT 13
+DROP
+DROP
+21
+GRFNT
+DROP
+20
+200
+ATEXT 13
+DROP
+DROP
+20
+GRFNT
+DROP
+SNAP
+RTN
+END
