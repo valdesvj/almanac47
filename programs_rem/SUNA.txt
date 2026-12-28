@@ -275,6 +275,9 @@ STO 73
 RTN
 LBL 45
 REM "Sun (body 0) -> R81 GHA, R77 Dec, Aries (body 6) -> R80, unchanged if outside the table"
+REM "flag 14: SUNA computed them from the tables' L B R already"
+FS? 14
+RTN
 RCL 70
 0
 XEQ "TGET"

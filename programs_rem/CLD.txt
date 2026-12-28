@@ -41,6 +41,9 @@ CF 'IGN1ER'
 SF 10
 SF 13
 SF 15
+0
+STO "CAJ"
+DROP
 REM "the series are not needed while the tables cover the date: deleted (flag 14), CSER loads them again"
 SF 'IGN1ER'
 DELITM "VL"

@@ -198,15 +198,23 @@ DEG
 STO 00
 R↓
 STO 01
+REM "GHA Aries of the last JD (CAJ, CAA: CLD sets CAJ 0): again for the same JD (MOON or PLAN after SUNA), LBL 38"
+RCL 00
+7
+X=Y?
+GTO 39
+RCL "CAJ"
+RCL 01
+X≠Y?
+GTO 39
+RCL "CAA"
+STO 39
+GTO 38
 LBL 39
 INDEX "CSU"
 XEQ 41
 X<0?
 GTO 47
-RCL 00
-7
-X=Y?
-GTO 44
 4
 XEQ 43
 3600
@@ -242,6 +250,15 @@ RCL+ 39
 360
 MOD
 STO 39
+RCL 01
+STO "CAJ"
+RCL 39
+STO "CAA"
+RCL 00
+7
+X=Y?
+GTO 44
+LBL 38
 RCL 00
 6
 X=Y?
@@ -253,7 +270,7 @@ STO 02
 XEQ IND 02
 XEQ 41
 X<0?
-RTN
+GTO 47
 REM "GHA -> R08, Dec -> R09; the Moon also HP (column 3) and SD"
 1
 XEQ 43

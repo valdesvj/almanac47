@@ -120,7 +120,7 @@ def no_tables(progs):
     i = p['SUNA'].index('LBL 46\nRCL 70\n7\nXEQ "TGET"\nX<0?\nRTN\n')       # LBL 46 to its RTN (also optimised: navopt)
     j = p['SUNA'].index('RTN\n', i + len('LBL 46\nRCL 70\n7\nXEQ "TGET"\nX<0?\nRTN\n')) + 4
     p['SUNA'] = p['SUNA'][:i] + p['SUNA'][j:]
-    p['SUNA'] = cut(p['SUNA'], 'LBL 45\nRCL 70\n0\nXEQ "TGET"\nX<0?\nRTN\nSTO 81\nR↓\nSTO 77\nRCL 70\n6\nXEQ "TGET"\nX<0?\nRTN\nSTO 80\nRTN\n')
+    p['SUNA'] = cut(p['SUNA'], 'LBL 45\nFS? 14\nRTN\nRCL 70\n0\nXEQ "TGET"\nX<0?\nRTN\nSTO 81\nR↓\nSTO 77\nRCL 70\n6\nXEQ "TGET"\nX<0?\nRTN\nSTO 80\nRTN\n')
     p['SUNA'] = cut(p['SUNA'], 'LBL "SUNG"\nFC? 10\nGTO "SUNF"\nSTO 70\n0\nXEQ "TGET"\nX≥0?\nRTN\nRCL 70\n', 'LBL "SUNG"\n')
     # MOON: table lookup and the flag 11 (values from the tables)
     p['MOON'] = cut(p['MOON'], 'FC? 10\nGTO 22\nRCL 70\n5\nXEQ "TGET"\nX<0?\nGTO 22\nSF 11\nRTN\nLBL 22\nCF 11\n', 'LBL 22\n')
