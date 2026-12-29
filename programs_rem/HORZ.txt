@@ -528,6 +528,9 @@ RTN
 LBL 29
 REM "letter T"
 "T"
+REM "the cubic tables (flag 13, CLD): C"
+FS? 13
+"C"
 STO 15
 RTN
 LBL 65

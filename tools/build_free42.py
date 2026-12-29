@@ -47,6 +47,7 @@ OUT = os.path.join(ROOT, 'build', 'free42')
 TEXTPROGS = ('STXT', 'ALMT')                # programs where + may join strings
 ANTFLAG = 97
 TFLAG = 91                             # flag 11 of the C47 programs (values from the tables)
+CFLAG = 93                             # flags 13-15 of the C47 programs -> 93-95 (the cubic tables, CLD: not on Free42)
 WAITS = set()
 RLCD = [False]                         # the RLCD build: the LCD shows the screen only where the C47 does
 
@@ -327,8 +328,15 @@ def hcbox(L):
     return out
 
 
+def c47only(L):
+    """The cubic table files (CLD: IMPORTr, flags 13-15) are C47 only: TBL does not load NAVSER.d47 (CSER), TGET's
+    switch (CAUT, flag 15: never set on Free42) gives -1."""
+    L = '\n'.join(L).replace('\nFS? 14\nXEQ "CSER"\n', '\n').split('\n')
+    return ['-1' if l == 'XEQ "CAUT"' else l for l in L]
+
+
 def conv(L, name):
-    L = hcbox(grmod(L))
+    L = hcbox(grmod(c47only(L)))
     out = []
     for l in L:
         if l.startswith('"') and '€' not in l:          # glyph column bytes (€xx) stay ALPHA strings
@@ -372,6 +380,9 @@ def conv(L, name):
             out.append(l[:-2] + str(ANTFLAG))
         elif l in ('FS? 11', 'FC? 11', 'SF 11', 'CF 11'):     # flag 11 (Moon/Sun from the tables): on the
             out.append(l[:-2] + str(TFLAG))                   # HP-42S 11 is auto-execution: flag 91 instead
+        elif l.split(' ')[0] in ('FS?', 'FC?', 'SF', 'CF') and l.split(' ')[-1] in ('13', '14', '15'):
+            out.append(l[:-2] + str(CFLAG + int(l[-2:]) - 13))  # flags 13-15 (cubic tables, CLD: C47 only): 93-95,
+                                                              # never set (HP-42S 13-15 are print flags)
         else:
             out.append(l)
     bad = [l for l in out if l.endswith('#2') or l.split(' ')[0] in (
@@ -585,7 +596,8 @@ def little_almf():
 
 def assemble(N, p, big_src=None):
     """NAV N + the programs it needs (converted) + F42; returns (long names, short names, map)."""
-    keep = list(B.KEEP) + ['PTTY', 'PSYB', 'PSYS']
+    keep = [n for n in B.KEEP if n != 'CLD'] + ['PTTY', 'PSYB', 'PSYS']
+    p = dict(p, TGET=c47only(p['TGET']))                 # no call to CAUT: CLD is not in the Free42 builds
     need = B.closure(p, [c for c in B.calls(N) if c != 'INIT'] + (['ALMR'] if 'XEQ "ALMR"' in N else [])
                      + (['PTXT'] if 'XEQ "TPG"' in N else []))       # the text page uses PTXT
     chars = set(''.join(B.strings(N)) + ''.join(''.join(B.strings(p[n])) for n in need) + '0123456789-.: %')

@@ -27,7 +27,7 @@ def main():
     short = {'NAVFULL': 'build/NAVFULL.txt', 'NAVFULL_NOTBL': 'build/dev/NAVFULL_NOTBL.txt'}
     for f in ('NAVFULL', 'NAVFULL_NOTBL'):
         labels = re.findall(r'^(?:LBL|XEQ|GTO) "(.+)"$', open(os.path.join(ROOT, short[f]), encoding='utf-8').read(), re.M)
-        other = sorted({l for l in labels if l != 'NAV' and not re.fullmatch(r'N\d\d', l)})
+        other = sorted({l for l in labels if l not in ('NAV', 'CLD') and not re.fullmatch(r'N\d\d', l)})
         assert not other, (f, other)
     bad = 0
     for init in ('NAVINIT_FULL', 'NAVINIT_FAST'):

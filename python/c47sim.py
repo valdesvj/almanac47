@@ -6,7 +6,7 @@ picture is made by the same code as the calculator picture.
 Only the commands used by the suite are implemented.
 """
 from decimal import Decimal as D, getcontext
-import cmath, math, re
+import cmath, math, os, re
 getcontext().prec = 34
 
 def f(x): return float(x)
@@ -122,7 +122,9 @@ class Calc:
         not in our font data: drawn here as '?'). Before a character, if x > 380 and the character
         would pass x 400: next line. After the text, x > 380: next line; below the bottom: row 0.
         X and Y get the offset to the next position added (a negative X or Y grows in magnitude).
-        GRMOD 0 sets the glyph pixels, 1 clears the glyph box first, 2 clears them, 3 flips them."""
+        GRMOD 0 sets the glyph pixels, 1 clears the glyph box first, 2 clears them, 3 flips them.
+        GRFNT 30 and 31 (the numeric font as the firmware scales it): only the glyphs of numfont.py (drawn by t47:
+        tools/generators/mknumfont.py), 32- and 24-row lines; another character, or GRMOD 1, is an error here."""
         import os, sys
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         from stdfont import STD, code as stdcode
@@ -130,17 +132,31 @@ class Calc:
             from tinyfont import TINY as STD
         LH = STD[0x41][3] + STD[0x41][4] + STD[0x41][5]       # line height = the glyph box (20 or 8)
         CP = 1 if getattr(self, 'grfnt', 20) == 21 else 0      # GRFNT 21: one column less per character (checked, FNTCHT)
+        NUM = None
+        if getattr(self, 'grfnt', 20) in (30, 31):                # GRFNT 30, 31: the numeric font, glyphs drawn by t47
+            import numfont
+            NUM = numfont.NUM[self.grfnt]; LH = numfont.LINE[self.grfnt]
+            if getattr(self, 'grmod', 0) == 1:
+                raise ValueError('ATEXT in GRFNT %d with GRMOD 1: not in the simulator' % self.grfnt)
         X, Y = int(self.s[0]), int(self.s[1])
         x, y = abs(X), abs(Y); x0 = x; line = y; mode = getattr(self, 'grmod', 0)
         ps = set(self.pix)
         t = str(text); i = 0
         while i < len(t):
             ch = t[i]; i += 1
-            cb, cg, ca, ra, rg, rb, rows = STD.get(stdcode(ch), STD[0x3f])
-            adv = cb + cg + ca - CP
-            if x > 380 and x + adv > 400:
-                x, line = x0, line - LH
-            on = {(line + rb + rg - 1 - r, x + cb + c) for r, v in enumerate(rows) for c in range(cg) if v >> (cg - 1 - c) & 1}
+            if NUM is not None:
+                if stdcode(ch) not in NUM:
+                    raise ValueError('ATEXT in GRFNT %d: %r is not in numfont.py' % (self.grfnt, ch))
+                adv, gx, gy, gw, rows = NUM[stdcode(ch)]
+                if x > 380 and x + adv > 400:
+                    x, line = x0, line - LH
+                on = {(line + gy + len(rows) - 1 - r, x + gx + c) for r, v in enumerate(rows) for c in range(gw) if v >> (gw - 1 - c) & 1}
+            else:
+                cb, cg, ca, ra, rg, rb, rows = STD.get(stdcode(ch), STD[0x3f])
+                adv = cb + cg + ca - CP
+                if x > 380 and x + adv > 400:
+                    x, line = x0, line - LH
+                on = {(line + rb + rg - 1 - r, x + cb + c) for r, v in enumerate(rows) for c in range(cg) if v >> (cg - 1 - c) & 1}
             on = {p for p in on if 0 <= p[0] < 240 and 0 <= p[1] < 400}
             if mode == 1:
                 # the firmware (showGlyphCode): the whole width of the glyph box is cleared, before GRFNT 21
@@ -258,6 +274,32 @@ class Calc:
         else:
             self.lastx = x; self.s[0] = _out(_ew(fn1[op], X)); self.lift = True
         return True
+    def import_d47(self, fn):
+        """IMPORTr's file: DATA_FILE_REVISION 0, then NAMED_VARIABLES n and n times name, type, value: Real (one
+        number) or Rema (a line 'rows cols', then the rows, numbers apart by tabs or spaces). The numbers exact
+        (Decimal: the 64-bit words of a matrix stay whole)."""
+        L = [l.rstrip('\r') for l in open(fn, encoding='utf-8').read().split('\n')]
+        if L[:2] != ['DATA_FILE_REVISION', '0']:
+            raise ValueError('IMPORTr: %s is not a C47/R47 data file' % fn)
+        num = lambda t: D(t.replace(',', '.'))
+        i = 2
+        while i < len(L) and L[i].strip():
+            if L[i] != 'NAMED_VARIABLES':
+                raise NotImplementedError('IMPORTr: the section %s is not modelled' % L[i])
+            n = int(L[i + 1]); i += 2
+            for _ in range(n):
+                name, typ = L[i], L[i + 1]; i += 2
+                if typ == 'Real':
+                    self.reg[name] = num(L[i]); self.mats.pop(name, None); i += 1
+                elif typ == 'Rema':
+                    r, c = (int(v) for v in L[i].split()); i += 1
+                    rows = [[num(v) for v in L[i + k].split()] for k in range(r)]; i += r
+                    if any(len(row) != c for row in rows):
+                        raise ValueError('IMPORTr: %s is not %d x %d' % (name, r, c))
+                    self.mats[name] = rows; self.reg.pop(name, None)
+                else:
+                    raise NotImplementedError('IMPORTr: the type %s is not modelled' % typ)
+
     def test(self, ok, pc):
         """The step after a test: pc when the test is true, pc + 1 (skipped) when false. The firmware
         (structured.c structNoLegacySkip): before IF / WHILE / UNTIL the answer is kept for that step, and a
@@ -511,7 +553,7 @@ class Calc:
                 # position in the register (from 0), -1 when it is not there
                 self.lastx = self.s[0]; self.push(D(str(self.rget(self.regkey(arg))).find(str(self.s[0])))); continue
             if op == 'REM': continue
-            if op == 'GRFNT' and not arg: self.grfnt = int(self.s[0]); continue   # font of ATEXT from X (10 tiny, 20 standard); X stays
+            if op == 'GRFNT' and not arg: self.grfnt = int(self.s[0]); continue   # font of ATEXT from X (10 tiny, 20 21 standard, 30 31 numeric); X stays
             if op == 'SNAP': self.snaps = getattr(self, 'snaps', []) + [list(self.pix)]; continue   # a picture of the screen
             if op == 'WSIZE': self.ws=int(arg); continue
             if op == 'REGS': self.regs_opened=True; continue
@@ -629,6 +671,22 @@ class Calc:
                 pc = self.test(cnt > fin, pc); continue
             if op in ('SF', 'CF') and arg.strip("'") == 'IGN1ER':   # ignore the next error (the C47 clears it on an error)
                 self.ign1er = op == 'SF'; continue
+            if op in ('FS?', 'FC?') and arg.strip("'") == 'IGN1ER':  # still set: the step since SF IGN1ER had no error
+                pc = self.test(bool(getattr(self, 'ign1er', False)) == (op == 'FS?'), pc); continue
+            if op == 'IMPORTr':
+                # from a program (saveRestoreCalcState.c doLoadDataFile, c47-gtk/hal/io.c ioPathRegImport): X is the
+                # name, the file DATA/<name>.d47 (here self.datadir/<name>.d47; no datadir: no file). Its named
+                # variables are loaded: Real (a number) and Rema (a real matrix, rows of numbers; the decimal mark a
+                # comma). A missing file is the error "cannot read file": with IGN1ER set it is ignored and the flag
+                # cleared (items.c), else the program stops. X is left as it was. Other sections: not modelled.
+                if not isinstance(self.s[0], str):
+                    raise ValueError('IMPORTr: X is not a file name')
+                fn = os.path.join(getattr(self, 'datadir', None) or '/nonexistent', self.s[0] + '.d47')
+                if not os.path.isfile(fn):
+                    if getattr(self, 'ign1er', False):
+                        self.ign1er = False; continue
+                    raise ValueError('IMPORTr: cannot read file %s' % fn)
+                self.import_d47(fn); continue
             if op == 'SSIZE8' or op == 'SSIZE4': continue           # stack size: modelled as 4 levels
             if op == 'Date→ⅅ' or op == 'Time→ℸ':                    # the clock: self.clock, a JD of the local time
                 # jn, not n (n is the run's step counter); no clock set: the variables DATE (YYYY.MMDD) and UTC

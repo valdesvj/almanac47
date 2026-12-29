@@ -330,9 +330,9 @@ def main():
         L, need = assemble(nav, progs)
         L = B.keywait(L)                                   # keys read in a PAUSE (tools/keywait_patch.py)
         B.write(os.path.join(SRC, name + '.txt'), L)
-        m = B.fixed_map(name, L, keep=('NAV', 'INIT'))
+        m = B.fixed_map(name, L, keep=('NAV', 'INIT', 'CLD'))
         d = OUT if name == 'NAVLITTLE' else DEV
-        B.write(os.path.join(d, name + '.txt'), B.rename_keep(L, m, ('NAV', 'INIT')))
+        B.write(os.path.join(d, name + '.txt'), B.rename_keep(L, m, ('NAV', 'INIT', 'CLD')))
         with open(os.path.join(d, name + '_LABELS.txt'), 'w', encoding='utf-8') as fh:
             fh.write('%s - program labels (NAV keeps its name; INIT is NAVINIT_LITTLE)\n\n' % name)
             text = dict(B.LABEL_TEXT, **LABEL_TEXT)

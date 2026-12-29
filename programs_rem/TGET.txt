@@ -3,6 +3,12 @@ REM "TGET - GHA and Dec from the loaded almanac tables (program TBL)"
 REM "IN : Y = JD (UT1), X = body: 0 Sun, 1 Venus, 2 Mars, 3 Jupiter, 4 Saturn, 5 Moon, 6 Aries"
 REM "OUT: X = GHA, Y = Dec (deg), Moon also Z = HP, T = SD (arcmin), Aries Y = 0, X = -1 outside the table"
 REM "NEEDS: matrices TSU TVE TMA TJU TSA TMO TAR (run TBL once)   REGS: R00-R09, R35-R39"
+REM "flag 13 (CLD loaded a cubic table file ALCyyyy.d47): the cubic tables, LBL 40; flag 15 alone: the automatic"
+REM "switch with no table in memory (LBL 48: CAUT tries the file of the year). Body 7: L B R of the Earth (cubic only)"
+FS? 13
+GTO 40
+FS? 15
+GTO 48
 DEG
 REM "body R00, JD R01, label 20+body selects the matrix (R09 = 0 GHA only, 1 +Dec, 2 +HP)"
 STO 00
@@ -184,5 +190,290 @@ LBL 26
 INDEX "TAR"
 0
 STO 09
+RTN
+LBL 40
+REM "cubic tables (flag 13, CLD loaded ALCyyyy.d47): CSU CVE CMA CJU CSA CMO, row 1 = JD0, step, N; nodes rows 2-N+1"
+REM "GHA = GHA Aries + SHA, GHA Aries = GMST + dpsi cos(eps0) (dpsi: CSU column 4); 4-point Lagrange in each matrix"
+DEG
+STO 00
+R↓
+STO 01
+REM "GHA Aries of the last JD (CAJ, CAA: CLD sets CAJ 0): again for the same JD (MOON or PLAN after SUNA), LBL 38"
+RCL 00
+7
+X=Y?
+GTO 39
+RCL "CAJ"
+RCL 01
+X≠Y?
+GTO 39
+RCL "CAA"
+STO 39
+GTO 38
+LBL 39
+INDEX "CSU"
+XEQ 41
+X<0?
+GTO 47
+4
+XEQ 43
+3600
+÷
+RCL 01
+2451545
+-
+36525
+÷
+-0.0130042
+×
+23.4392911
++
+COS
+×
+STO 39
+RCL 01
+2451545
+-
+STO 04
+360.98564736629
+×
+280.46061837
++
+RCL 04
+36525
+÷
+x²
+0.000387933
+×
++
+RCL+ 39
+360
+MOD
+STO 39
+RCL 01
+STO "CAJ"
+RCL 39
+STO "CAA"
+RCL 00
+7
+X=Y?
+GTO 44
+LBL 38
+RCL 00
+6
+X=Y?
+GTO 46
+RCL 00
+50
++
+STO 02
+XEQ IND 02
+XEQ 41
+X<0?
+GTO 47
+REM "GHA -> R08, Dec -> R09; the Moon also HP (column 3) and SD"
+1
+XEQ 43
+RCL+ 39
+360
+MOD
+STO 08
+2
+XEQ 43
+STO 09
+RCL 00
+5
+X=Y?
+GTO 45
+RCL 09
+RCL 08
+RTN
+LBL 45
+3
+XEQ 43
+STO 02
+60
+÷
+SIN
+358473400
+×
+6378.14
+÷
+60
+÷
+RCL 02
+RCL 09
+RCL 08
+RTN
+LBL 46
+0
+RCL 39
+RTN
+LBL 44
+REM "body 7: the series' heliocentric L, B (rad), R (au) of the Earth from CSU columns 5-7: X = L, Y = B, Z = R"
+7
+XEQ 43
+STO 08
+6
+XEQ 43
+STO 09
+5
+XEQ 43
+STO 06
+RCL 08
+RCL 09
+RCL 06
+RTN
+LBL 48
+DEG
+STO 00
+R↓
+STO 01
+LBL 47
+REM "outside the cubic file (flag 15: automatic switch): CAUT loads the file of the year, then again (LBL 39);"
+REM "no file: X = -1, the series (CSER loaded them back when they were deleted)"
+FC? 15
+GTO 49
+RCL 01
+XEQ "CAUT"
+X<0?
+RTN
+GTO 39
+LBL 41
+REM "the indexed matrix at JD R01: JD0 R03, step R04, N R05; k = IP((JD - JD0) / step) from 1 to N - 3, t -> R06,"
+REM "weights w0-w3 of the nodes k-1 ... k+2 -> R35-R38, their first row (k + 1) -> R07; X = 0, or -1 outside"
+1
+1
+STOIJ
+RCLEL
+STO 03
+J+
+RCLEL
+STO 04
+J+
+RCLEL
+STO 05
+RCL 01
+RCL- 03
+RCL÷ 04
+X<0?
+GTO 49
+STO 06
+IP
+STO 07
+1
+X>Y?
+GTO 49
+RCL 05
+3
+-
+RCL 07
+X>Y?
+GTO 49
+RCL 06
+RCL- 07
+STO 06
+1
+-
+RCL 06
+2
+-
+×
+STO 36
+RCL× 06
+-6
+÷
+STO 35
+RCL 06
+1
++
+RCL× 36
+2
+÷
+STO 36
+RCL 06
+1
++
+RCL× 06
+STO 38
+RCL 06
+2
+-
+×
+-2
+÷
+STO 37
+RCL 38
+RCL 06
+1
+-
+×
+6
+÷
+STO 38
+RCL 07
+1
++
+STO 07
+0
+RTN
+LBL 49
+-1
+RTN
+LBL 43
+REM "X = a column: its value at t, the sum of w0-w3 times the rows R07 ... R07 + 3 (accumulated in R03)"
+STO 02
+0
+STO 03
+RCL 07
+RCL 02
+STOIJ
+RCLEL
+RCL× 35
+STO+ 03
+RCL 07
+1
++
+RCL 02
+STOIJ
+RCLEL
+RCL× 36
+STO+ 03
+RCL 07
+2
++
+RCL 02
+STOIJ
+RCLEL
+RCL× 37
+STO+ 03
+RCL 07
+3
++
+RCL 02
+STOIJ
+RCLEL
+RCL× 38
+STO+ 03
+RCL 03
+RTN
+LBL 50
+REM "matrix of each body: 50 Sun, 51-54 planets, 55 Moon"
+INDEX "CSU"
+RTN
+LBL 51
+INDEX "CVE"
+RTN
+LBL 52
+INDEX "CMA"
+RTN
+LBL 53
+INDEX "CJU"
+RTN
+LBL 54
+INDEX "CSA"
+RTN
+LBL 55
+INDEX "CMO"
 RTN
 END
