@@ -11,7 +11,9 @@ The values come from python/native/c47astro.py, the same series as the C47 progr
                              L, B (rad), R (au) of the Earth: SUNA takes them when the series are deleted (flag 14)
   CVE CMA  Venus, Mars, 4 d:  SHA, Dec, HP (arcmin)
   CJU CSA  Jupiter, Saturn, 8 d: SHA, Dec, HP
-  CMO  the Moon, 6 hours:     SHA, Dec, HP
+The Moon has no table: MOON keeps its series (NAVINIT_FAST: ML MB MCL MCB, 25 KB for 2026-2030). A cubic year of it
+(6 hours) would be 70 KB, and the C47's RCLEL copies the whole matrix it reads (callByIndexedMatrix), which needs
+about 2.1 x the matrix free: 147 KB, more than the DM42n has left with the program and the other tables.
 Row 1 of each matrix: the JD of the first node, the step (days), the nodes N (the rest 0). The rows 2 ... N + 1 are
 the nodes; one node before the period and two after it, so the 4-point (cubic Lagrange) interpolation of TGET's
 cubic part (flag 13) has its nodes on both sides at every time of the period. The SHA is unwrapped (it may leave
@@ -22,7 +24,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, os.path.join(ROOT, 'python', 'native'))
 import c47astro as A
 
-STEPS = {'CSU': 4.0, 'CVE': 4.0, 'CMA': 4.0, 'CJU': 8.0, 'CSA': 8.0, 'CMO': 0.25}
+STEPS = {'CSU': 4.0, 'CVE': 4.0, 'CMA': 4.0, 'CJU': 8.0, 'CSA': 8.0}
 PLANET = {'CVE': 1, 'CMA': 2, 'CJU': 3, 'CSA': 4}
 
 
@@ -32,9 +34,6 @@ def values(name, j):
     if name == 'CSU':
         tau = s.T / 10.0
         return [(s.gha - s.aries) % 360.0, s.dec, s.sd, s.dpsi, A._ser(A.VL, tau), A._ser(A.VB, tau), A._ser(A.VR, tau)]
-    if name == 'CMO':
-        g, d, hp, _ = A.moon(s)
-        return [(g - s.aries) % 360.0, d, hp]
     g, d, sha, hp = A.planet(s, PLANET[name])
     return [sha, d, hp]
 
@@ -112,21 +111,20 @@ def aries(mats, j):
 
 
 def get(mats, j, body):
-    """TGET with flag 13: body 0 Sun, 1-4 Venus Mars Jupiter Saturn, 5 Moon, 6 Aries -> (gha, dec[, hp]),
-    7 the Earth's heliocentric (L, B, R) for SUNA, or None outside."""
-    if lag4(mats['CSU'], j, 3) is None:
+    """TGET with flag 13: body 0 Sun, 1-4 Venus Mars Jupiter Saturn, 6 Aries -> (gha, dec), 7 the Earth's
+    heliocentric (L, B, R) for SUNA, or None outside, and always for 5 the Moon (MOON takes its series)."""
+    if body == 5 or lag4(mats['CSU'], j, 3) is None:
         return None
     if body == 7:
         return tuple(lag4(mats['CSU'], j, c) for c in (4, 5, 6))
     ar = aries(mats, j)
     if body == 6:
         return ar, 0.0
-    m = mats[('CSU', 'CVE', 'CMA', 'CJU', 'CSA', 'CMO')[body]]
+    m = mats[('CSU', 'CVE', 'CMA', 'CJU', 'CSA')[body]]
     sha = lag4(m, j, 0)
     if sha is None:
         return None
-    r = ((ar + sha) % 360.0, lag4(m, j, 1))
-    return r + (lag4(m, j, 2),) if body == 5 else r
+    return (ar + sha) % 360.0, lag4(m, j, 1)
 
 
 def check(mats, j1, j2, n=400):
@@ -137,7 +135,7 @@ def check(mats, j1, j2, n=400):
     for _ in range(n):
         j = j1 + rnd.random() * (j2 - j1)
         s = A.Sun(j)
-        ref = {0: (s.gha, s.dec), 5: A.moon(s)[:3], 6: (s.aries, 0.0)}
+        ref = {0: (s.gha, s.dec), 6: (s.aries, 0.0)}
         for p in (1, 2, 3, 4):
             g, d, _, _ = A.planet(s, p)
             ref[p] = (g, d)
@@ -145,8 +143,7 @@ def check(mats, j1, j2, n=400):
             v = get(mats, j, b)
             e = worst.setdefault(b, [0.0] * len(r))
             e[0] = max(e[0], abs((v[0] - r[0] + 180.0) % 360.0 - 180.0) * 60)
-            for i in range(1, len(r)):
-                e[i] = max(e[i], abs(v[i] - r[i]) * (60 if i == 1 else 1))
+            e[1] = max(e[1], abs(v[1] - r[1]) * 60)
     return worst
 
 
@@ -163,4 +160,4 @@ if __name__ == '__main__':
         j1, j2, _ = period(a.year, a.half)
         names = ('Sun', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Moon', 'Aries')
         for b, e in sorted(check(mats, j1, j2).items()):
-            print('  %-8s GHA %.4f\'  Dec %.4f\'%s' % (names[b], e[0], e[1], '  HP %.4f\'' % e[2] if len(e) > 2 else ''))
+            print('  %-8s GHA %.4f\'  Dec %.4f\'' % (names[b], e[0], e[1]))

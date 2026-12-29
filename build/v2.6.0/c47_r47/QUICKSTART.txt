@@ -73,7 +73,7 @@ stars) with its reduced NAVINIT_LITTLE and a MOON47 of its own; needs a DM42 fir
           LT = UT + TZ (the TZ of the first prompt). The header shows UT or LT; rise, set, twilights and meridian passage follow it. The
           choice is kept in the variable TZLT (0 UT, 1 LT) between runs. DATE and UTC are asked in UT.
           The header of each view: the date and time on the left, the view's name in the middle,
-          the position (your DR) on the right; T or S at the end (tables or series), as before.
+          the position (your DR) on the right; C, T or S at the end (cubic tables, tables or series).
           On ALMANAC and SPLIT a key 1-8 picks that row of the table: ALMA47 ends with the body on
           your stack - Z its text ("SUN Zn 216.7 Hc 54 11.6"), Y Zn, X Hc (decimal degrees).
             1 ALMANAC  GHA, Dec, Hc, Zn of the Sun, the Moon, a planet, the brightest stars; twilight,
@@ -97,9 +97,13 @@ REGISTERS AND STACK: ALMA47 gives you back your stack (X ... D, the 8 levels) an
   An X in the top right corner: the date is outside the matrices' period (FAST: 2026-2030).
   A body below the horizon (in practice the Sun) has its Hc shown white on black.
 
-MEMORY (program bytes, rejig): ALMA47 about 28.8 KB (with DEL47), MOON47 about 4.6 KB; NAVINIT while loaded:
+MEMORY (program bytes, rejig): ALMA47 about 30.4 KB (with DEL47), MOON47 about 4.6 KB; NAVINIT while loaded:
   FAST 28.5 KB, FULL 57.8 KB. The matrices: FAST about 55 KB, FULL about 95 KB; the cache ALMC about 6 KB.
 
+CUBIC TABLES (status C): copy ALC2027.d47 (one file a year) and NAVSER.d47 into the folder DATA, then
+          "ALC2027" XEQ "CLD": the Sun and the planets come from the tables (below 0.02' from the
+          series), the Moon from its series; C at the end of the header. Another year loads its file
+          by itself; with no file NAVSER.d47 brings the series back.
 WHAT IS NEW IN v2.6.0 "One File": one ALMA47 for the C47 and the R47. At its start it finds the
   keyboard with KTYP and reads the up / down arrows where that keyboard has them (C47: 51 / 61, R47:
   61 / 71). The same screens and results as v2.5.0; no R47 zip any more.

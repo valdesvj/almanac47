@@ -233,6 +233,7 @@ class Calc:
         k = str(int(k)) if isinstance(k, int) else k
         if k.startswith('R.'): loc, n = self.local(k); loc[n] = v; return
         if k == 'L': self.lastx = v; return                                    # STO L: LASTx (register L)
+        if not k.isdigit(): self.mats.pop(k, None)                             # a named variable holds one value: a number replaces a matrix
         self.reg[k.lstrip('0') or '0'] = v
     def indlab(self, n, pc):
         if isinstance(n, str): return n                     # XEQ IND r with a label name in r
@@ -743,7 +744,14 @@ class Calc:
             if op in ('M.DIM', 'DIM'):                  # item 1526: Y x X zeros in the register (a new size)
                 r, c = int(self.s[1]), int(self.s[0]); k = arg.strip('"')
                 self.mats[k] = [[D(0)] * c for _ in range(r)]; self.reg.pop(k, None); continue
-            if op == 'INDEX': self.cur = arg; self.I = self.J = 1; continue
+            if op == 'INDEX':
+                # fnIndexMatrix (mathematics/matrix.c): a name that is not a matrix is the error "invalid data type",
+                # which IGN1ER ignores (the flag cleared)
+                if arg.strip('"') not in self.mats:
+                    if getattr(self, 'ign1er', False):
+                        self.ign1er = False; continue
+                    raise ValueError('INDEX %s: not a matrix' % arg)
+                self.cur = arg; self.I = self.J = 1; continue
             if op == 'STOIJ':
                 i, j = self.s[1], self.s[0]; m = self.mats[self.cur]
                 if i != int(i) or j != int(j) or not (1 <= i <= len(m) and 1 <= j <= len(m[0])):

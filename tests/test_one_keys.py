@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """test_one_keys.py - v2.6.0's one ALMA47 for the C47 and the R47 (tools/build_release_v260.py, build/v2.6.0/c47_r47/):
 
-  1. the listing is v2.5.0's C47 ALMA47 with XEQ "N08" after its three key reads and KEYC at the end of WPLS, nothing
-     else; the p47u is the listing
+  1. the listing is v2.5.0's C47 ALMA47 with XEQ "N08" after its three key reads and KEYC at the end of WPLS, and the
+     cubic tables (build_release_v260.py cubic(), tests/test_one_cubic.py), nothing else; the p47u is the listing
   2. c47sim (no KTYP: the step is 11 or 12 here): with the C47 keys (11) and with the R47 keys (12, up 61, down 71)
      every screen pixel for pixel v2.5.0's C47 ALMA47 with the C47 keys, on the menu and on each view 1-8 (the arrows,
      +/-, + and 0), the stack and LASTx back; on the R47 XEQ (51) moves no hour
@@ -97,9 +97,9 @@ def main():
     C = R.lines(OLD)
     O = R.lines(NEW)
     dc, do = C.index('LBL "DEL47"'), O.index('LBL "DEL47"')
-    ok(O[:do] == R.one(C[:dc]) and O[do:] == R.B.steps_of(R.B.del47_check(R.B.FOLDER + '/')),
-       'the listing: v2.5.0\'s C47 ALMA47 with XEQ "N08" after the 3 key reads and KEYC (%d steps more), DEL47 that '
-       'checks its READP' % (do - dc))
+    ok(O[:do] == R.cubic(R.one(C[:dc])) and O[do:] == R.B.steps_of(R.B.del47_check(R.B.FOLDER + '/')),
+       'the listing: v2.5.0\'s C47 ALMA47 with XEQ "N08" after the 3 key reads and KEYC, the cubic tables (CLD, '
+       'tests/test_one_cubic.py; %d steps more), DEL47 that checks its READP' % (do - dc))
     P = R.B.strip_p47u(R.lines(os.path.join(R.ONE, 'p47u', 'ALMA47.p47u')))
     ok(P == O, 'p47u/ALMA47.p47u: the same steps')
     firmware()

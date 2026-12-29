@@ -4,6 +4,7 @@
 @ Needs:   for DEL47, READP in a program (C47 / R47 firmware of 29 Nov 2026 or later); rejig cannot write READP yet: load PROGRAMS/ALMA47/ALMA47.p47
 @ Source:  https://github.com/valdesvj/almanac47
 @ Tested:  one file for the C47 and the R47: KTYP gives the arrow codes (tests/test_one_keys.py)
+@ Tested:  the cubic tables of CLD against the series, the switch of year, C47 firmware (tests/test_one_cubic.py)
 @ Tested:  C47 firmware (PC simulator): installed by INST47, every page, removed by DEL47 (tests/test_disk47.py)
 @ Tested:  C47 simulator (python/c47sim.py): every view pixel for pixel v2.2.0 but the new header, the stack and LASTx
 @ Tested:  kept, R00-R06 / R99 kept, keys 1-8 on ALMANAC and SPLIT give the bodies of the PC almanac (python/native)
@@ -2026,6 +2027,8 @@ REPEAT 01               ; the frames, one hour apart (R18 from 0 by R43 to R21):
   STO 32
   FS? 11
   XEQ 12
+  FS? 13                ; a cubic file in memory: C (the Moon keeps its series)
+  XEQ 12
   FS? 12
   XEQ 13
   RCL 32
@@ -2426,6 +2429,8 @@ STO "AQ6"
 RTN
 LBL 12                  ; HANIM 12: the mark T at the top right: the tables in use (called by HANIM x1)
 "T"
+FS? 13                  ; C: the cubic tables (CLD)
+"C"
 STO 32
 RTN
 LBL 13                  ; HANIM 13: the mark X at the top right: a date outside the matrices (called by HANIM x1)
@@ -2708,6 +2713,8 @@ PIXEL
 STO 18
 FS? 11
 XEQ 06
+FS? 13                  ; a cubic file in memory: C (the Moon keeps its series)
+XEQ 06
 FS? 12
 XEQ 07
 RCL 18
@@ -2953,6 +2960,8 @@ STO 18
 RTN
 LBL 06                  ; ALLSKY 06: the mark T at the top right: the tables in use (called by ALLSKY x1)
 "T"
+FS? 13                  ; C: the cubic tables (CLD)
+"C"
 STO 18
 RTN
 LBL 07                  ; ALLSKY 07: the mark X at the top right: a date outside the matrices (called by ALLSKY x1)
@@ -3730,54 +3739,60 @@ RCL 50
 STO 12
 RAD
 CF 12
-INDEX "VL"
-RCL 43
-RCL 66
-STOIJ
-RCLEL
-X≠0?
-XEQ 06
-RCL 88
-ENTER
-RCL 43
-NEWMAT
-STO "H4"
-STO "H3"
-INDEX "H4"
-RCL 43
-STOEL
-J+
-RCL 12
-STOEL
-J+
-RCL 12
-X↑2
-STOEL
-INDEX "H3"
-RCL 66
-RCL 43
-STOIJ
-RCL 43
-STOEL
-J+
-RCL 12
-STOEL
-RCL "VL"
-XEQ 01
-rad→deg
-RCL 62
-+
-RCL 45
-MOD
-STO 12
-RCL "VB"
-XEQ 01
-rad→deg
-CHS
-STO 15
-RCL "VR"
-XEQ 01
-STO 39
+FS? 14                  ; CLD deleted the series: L B R of the Earth from the cubic tables (LBL 08)
+XEQ 08
+FC? 14                  ; the series (in memory, or CSER loaded them back: flag 14 clear)
+IF 02
+  RAD
+  INDEX "VL"
+  RCL 43
+  RCL 66
+  STOIJ
+  RCLEL
+  X≠0?
+  XEQ 06
+  RCL 88
+  ENTER
+  RCL 43
+  NEWMAT
+  STO "H4"
+  STO "H3"
+  INDEX "H4"
+  RCL 43
+  STOEL
+  J+
+  RCL 12
+  STOEL
+  J+
+  RCL 12
+  X↑2
+  STOEL
+  INDEX "H3"
+  RCL 66
+  RCL 43
+  STOIJ
+  RCL 43
+  STOEL
+  J+
+  RCL 12
+  STOEL
+  RCL "VL"
+  XEQ 01
+  rad→deg
+  RCL 62
+  +
+  RCL 45
+  MOD
+  STO 12
+  RCL "VB"
+  XEQ 01
+  rad→deg
+  CHS
+  STO 15
+  RCL "VR"
+  XEQ 01
+  STO 39
+ENDIF 02
 DEG
 RCL 12
 1.397
@@ -4008,6 +4023,8 @@ RCL 85
 STO "H2"
 RTN
 LBL 05                  ; SUNA 05: the Sun and Aries from the tables (TGET) when they are loaded (called by SUNA x1)
+FS? 14                  ; the cubic tables: SUNA computes the Sun from L B R (LBL 08), not from TGET
+RTN
 RCL 30
 RCL 46
 XEQ "N49"
@@ -4040,6 +4057,26 @@ RCL "Q4"
 DOT
 1E-4
 ×
+RTN
+LBL 08                  ; flag 14: TGET body 7, L B R of the Earth (rad, rad, au) -> R12 its longitude + 180, R15 -B, R39 R
+RCL 30
+7
+XEQ "N49"
+X<0?                    ; outside the tables and no file of the year: X = -1, the series
+RTN
+rad→deg
+RCL 62
++
+RCL 45
+MOD
+STO 12
+R↓
+rad→deg
+CHS
+STO 15
+R↓
+STO 39
+RTN
 END
 
 
@@ -6390,6 +6427,8 @@ PIXEL
 STO 22
 FS? 11
 XEQ 17
+FS? 13                  ; a cubic file in memory: C (the Moon keeps its series)
+XEQ 17
 FS? 12
 XEQ 18
 RCL 22
@@ -6428,7 +6467,7 @@ REPEAT 01               ; loop left only by RTN (0 X≠0? UNTIL is never true)
   KEY? 17
   IF 04
   ELSE 04
-  XEQ "N08"                             ; KEYC: the R47 arrows as the C47 codes
+    XEQ "N08"                           ; KEYC: the R47 arrows as the C47 codes
     RCL 17
     85
     X=Y?
@@ -6686,6 +6725,8 @@ STO 24
 RTN
 LBL 17                  ; HORZ 17: the mark T at the top right: the tables in use (called by HORZ x1)
 "T"
+FS? 13                  ; C: the cubic tables (CLD)
+"C"
 STO 22
 RTN
 LBL 18                  ; HORZ 18: the mark X at the top right: a date outside the matrices (called by HORZ x1)
@@ -7307,6 +7348,8 @@ ENDDO 04
 STO 17
 FS? 11
 XEQ 09
+FS? 13                  ; a cubic file in memory: C (the Moon keeps its series)
+XEQ 09
 FS? 12
 XEQ 10
 RCL 17
@@ -7372,6 +7415,8 @@ STO 17
 RTN
 LBL 09                  ; HALMH 09: the mark T at the top right: the tables in use (called by HALMH x1)
 "T"
+FS? 13                  ; C: the cubic tables (CLD)
+"C"
 STO 17
 RTN
 LBL 10                  ; HALMH 10: the mark X at the top right: a date outside the matrices (called by HALMH x1)
@@ -7910,6 +7955,8 @@ XEQ "N52"
 STO 17
 FS? 11
 XEQ 09
+FS? 13                  ; a cubic file in memory: C (the Moon keeps its series)
+XEQ 09
 FS? 12
 XEQ 10
 RCL 17
@@ -7953,6 +8000,8 @@ STO 17
 RTN
 LBL 09                  ; ALMF 09: the mark T at the top right: the tables in use (called by ALMF x1)
 "T"
+FS? 13                  ; C: the cubic tables (CLD)
+"C"
 STO 17
 RTN
 LBL 10                  ; ALMF 10: the mark X at the top right: a date outside the matrices (called by ALMF x1)
@@ -9094,6 +9143,11 @@ END
 
 
 LBL "N49"               ; program TGET - TGET - almanac tables (TBL): Chebyshev lookup; used only when tables are loaded (TBL is not part of v2.2.0)
+FS? 15                  ; the cubic tables (CLD set flag 15): LBL 40
+IF 01
+  XEQ 40
+  RTN
+ENDIF 01
 DEG
 STO 27
 R↓
@@ -9121,18 +9175,18 @@ RCL 28
 RCL- 29
 RCL÷ 40
 X<0?
-IF 01
-  RCL 85
-  RTN
-ENDIF 01
-IP
-STO 26
-RCL 07
-X≤Y?
 IF 02
   RCL 85
   RTN
 ENDIF 02
+IP
+STO 26
+RCL 07
+X≤Y?
+IF 03
+  RCL 85
+  RTN
+ENDIF 03
 RCL 28
 RCL- 29
 RCL 26
@@ -9158,7 +9212,7 @@ MOD
 STO 33
 RCL 07
 X≠0?
-IF 03
+IF 04
   RCL 15
   RCL 43
   +
@@ -9167,7 +9221,7 @@ IF 03
   RCL 43
   RCL 07
   X≠Y?
-  IF 04
+  IF 05
     RCL 66
     STO 25
     RCL 15
@@ -9188,11 +9242,11 @@ IF 03
     RCL 24
     RCL 33
     RTN
-  ENDIF 04
+  ENDIF 05
   RCL 24
   RCL 33
   RTN
-ENDIF 03
+ENDIF 04
 RCL 46
 RCL 33
 RTN
@@ -9289,6 +9343,427 @@ LBL 26                  ; TAR Aries
 INDEX "TAR"
 RCL 46
 STO 07
+RTN
+LBL 40                  ; cubic tables (flag 15, set by CLD): Y = JD, X = body 0-7 (as TGET)
+LocR 02                 ; R.00 body, R.01 JD
+DEG
+STO R.00
+R↓
+STO R.01
+RCL R.00
+5
+X=Y?                    ; the Moon has no cubic table (a year is 70 KB): X = -1, MOON's series
+IF 06
+  -1
+  RTN
+ENDIF 06
+DO 02                   ; again after CAUT loaded the file of the year
+  FS? 13                ; a cubic file in memory
+  IF 07
+    RCL R.01
+    RCL R.00
+    XEQ 42
+    X≥0?                ; the date is in the file: the values
+    RTN
+  ENDIF 07
+  FC? 15                ; no automatic switch: X = -1
+  IF 08
+    -1
+    RTN
+  ENDIF 08
+  RCL R.01
+  XEQ 60                ; CAUT: the file of the year of the JD
+  X<0?                  ; no file, or tried already: X = -1, the series (CSER)
+  RTN
+  X=0?
+WHILE 02
+ENDDO 02
+RTN
+LBL 41                  ; X = JD, a table indexed: CRW its first row, CW0-CW3 the weights of the
+STO 33                  ; 4-point Lagrange; X = 0, or -1 outside the table
+1
+1
+STOIJ
+RCLEL                   ; row 1: JD0, step, N
+STO- 33
+J+
+RCLEL
+STO÷ 33                 ; R33 = (JD - JD0) / step
+J+
+RCLEL
+3
+-
+RCL 33
+X<0?
+IF 09
+  -1
+  RTN
+ENDIF 09
+IP                      ; k from 1 to N - 3: the nodes k-1 ... k+2
+X>Y?
+IF 10
+  -1
+  RTN
+ENDIF 10
+1
+X>Y?
+IF 11
+  -1
+  RTN
+ENDIF 11
+X<>Y
+STO- 33                 ; R33 = t, from 0 to 1
+1
++
+STO "CRW"               ; the first row: k + 1
+RCL 33
+1
+-
+RCL 33
+2
+-
+×
+STO "CW1"               ; (t-1)(t-2)
+RCL× 33
+-6
+÷
+STO "CW0"               ; w0 = -t(t-1)(t-2)/6
+RCL 33
+1
++
+STO× "CW1"
+2
+STO÷ "CW1"              ; w1 = (t+1)(t-1)(t-2)/2
+RCL 33
+1
++
+RCL× 33
+STO "CW3"               ; (t+1)t
+RCL 33
+2
+-
+×
+-2
+÷
+STO "CW2"               ; w2 = -(t+1)t(t-2)/2
+RCL 33
+1
+-
+STO× "CW3"
+6
+STO÷ "CW3"              ; w3 = (t+1)t(t-1)/6
+0
+RTN
+LBL 42                  ; Y = JD, X = body, a cubic file in memory: the values, or X = -1
+LocR 03                 ; R.00 body, R.01 JD, R.02 GHA Aries
+STO R.00
+R↓
+STO R.01
+-1
+STO R.02
+RCL R.00
+7
+X≠Y?
+IF 12
+  RCL "CAJ"             ; GHA Aries of the last JD (CAJ, CAA): MOON or PLAN after SUNA
+  RCL R.01
+  X=Y?
+  IF 13
+    RCL "CAA"
+    STO R.02
+  ENDIF 13
+ENDIF 12
+RCL R.02
+X<0?
+IF 14
+  INDEX "CSU"
+  RCL R.01
+  XEQ 41
+  X<0?
+  RTN
+  4
+  XEQ 43                ; GHA Aries = GMST + dpsi cos(eps0), dpsi (arcsec) from CSU column 4
+  3600
+  ÷
+  RCL R.01
+  2451545
+  -
+  36525
+  ÷
+  -0.0130042
+  ×
+  23.4392911
+  +
+  COS
+  ×
+  STO R.02
+  RCL R.01
+  2451545
+  -
+  ENTER
+  360.98564736629
+  ×
+  280.46061837
+  +
+  X<>Y
+  36525
+  ÷
+  x²
+  0.000387933
+  ×
+  +
+  RCL+ R.02
+  360
+  MOD
+  STO R.02
+  RCL R.01
+  STO "CAJ"
+  RCL R.02
+  STO "CAA"
+  RCL R.00
+  7
+  X=Y?
+  IF 15
+    7                   ; body 7: the series' L, B (rad), R (au) of the Earth, CSU columns 5 6 7
+    XEQ 43
+    STO R.00
+    6
+    XEQ 43
+    STO R.02
+    5
+    XEQ 43
+    STO R.01
+    RCL R.00
+    RCL R.02
+    RCL R.01
+    RTN
+  ENDIF 15
+ENDIF 14
+RCL R.00
+6
+X=Y?
+IF 16
+  0                     ; Aries: X = GHA, Y = 0
+  RCL R.02
+  RTN
+ENDIF 16
+RCL R.00
+50
++
+STO R.00
+XEQ IND R.00            ; INDEX the table of the body
+RCL R.01
+XEQ 41
+X<0?
+RTN
+2
+XEQ 43
+STO R.00                ; Dec
+1
+XEQ 43
+RCL+ R.02               ; GHA = GHA Aries + SHA
+360
+MOD
+RCL R.00
+X<>Y
+RTN
+LBL 43                  ; X = a column: the sum of the weights times the rows CRW ... CRW + 3
+RCL "CRW"
+X<>Y
+STOIJ
+RCLEL
+RCL× "CW0"
+I+
+RCLEL
+RCL× "CW1"
++
+I+
+RCLEL
+RCL× "CW2"
++
+I+
+RCLEL
+RCL× "CW3"
++
+RTN
+LBL 50                  ; the table of each body: 50 Sun, 51-54 the planets
+INDEX "CSU"
+RTN
+LBL 51
+INDEX "CVE"
+RTN
+LBL 52
+INDEX "CMA"
+RTN
+LBL 53
+INDEX "CJU"
+RTN
+LBL 54
+INDEX "CSA"
+RTN
+LBL 60                  ; CAUT: X = JD outside the tables: loads DATA/ALCyyyy.d47 of its year (CLD),
+LocR 02                 ; X = 0; a year tried already or no file: X = -1 and the series (CSER)
+2451544.5
+-
+365.25
+÷
+IP
+2000
++
+STO R.00                ; the year: 2000 + IP((JD - 2451544.5) / 365.25)
+0
+STO+ "ALY"              ; ALY made when it is missing
+DROP
+RCL "ALY"
+X≠Y?
+IF 17
+  RCL R.00
+  STO "ALY"
+  "ALC"
+  STO R.01
+  RCL R.00
+  αIP R.01
+  RCL R.01
+  XEQ "CLD"
+  FS? 13
+  IF 18
+    0
+    RTN
+  ENDIF 18
+ENDIF 17
+XEQ 61
+-1
+RTN
+LBL 61                  ; CSER: the series back from DATA/NAVSER.d47 when CLD deleted them (flag 14)
+FC? 14
+RTN
+SF 'IGN1ER'
+"NAVSER"
+IMPORTr
+FS? 'IGN1ER'
+IF 19
+  CF 'IGN1ER'
+  CF 14
+  RTN
+ENDIF 19
+"NO NAVSER"             ; no file: the program stops (copy NAVSER.d47, or run NAVINIT again)
+STOP
+RTN
+LBL "CLD"               ; CLD: X = the name of a cubic table file, "ALC2027" for DATA/ALC2027.d47
+SF 'IGN1ER'             ; the tables in memory go first (TBL's, or an older cubic file)
+DELITM "TSU"
+SF 'IGN1ER'
+DELITM "TVE"
+SF 'IGN1ER'
+DELITM "TMA"
+SF 'IGN1ER'
+DELITM "TJU"
+SF 'IGN1ER'
+DELITM "TSA"
+SF 'IGN1ER'
+DELITM "TMO"
+SF 'IGN1ER'
+DELITM "TAR"
+SF 'IGN1ER'
+DELITM "CMO"
+0                       ; the five names as 0: after IMPORTr each one is a matrix, or still 0
+STO "CSU"
+STO "CVE"
+STO "CMA"
+STO "CJU"
+STO "CSA"
+DROP
+CF 13
+SF 'IGN1ER'
+IMPORTr
+FS? 'IGN1ER'            ; the file was read
+IF 20
+  SF 'IGN1ER'
+  INDEX "CSU"           ; INDEX of a number (a table that did not fit) is an error
+  FS? 'IGN1ER'
+  IF 21
+    SF 'IGN1ER'
+    INDEX "CVE"
+    FS? 'IGN1ER'
+    IF 22
+      SF 'IGN1ER'
+      INDEX "CMA"
+      FS? 'IGN1ER'
+      IF 23
+        SF 'IGN1ER'
+        INDEX "CJU"
+        FS? 'IGN1ER'
+        IF 24
+          SF 'IGN1ER'
+          INDEX "CSA"
+          FS? 'IGN1ER'
+          IF 25
+            SF 10       ; loaded: flags 10 (tables), 13 (cubic), 15 (automatic switch)
+            SF 13
+            SF 15
+            0
+            STO "CAJ"
+            DROP
+            SF 'IGN1ER' ; the Sun and planet series are not needed: deleted (flag 14), CSER loads
+            DELITM "VL" ; them again; the Moon keeps its series (ML MB MCL MCB)
+            SF 'IGN1ER'
+            DELITM "VB"
+            SF 'IGN1ER'
+            DELITM "VR"
+            SF 'IGN1ER'
+            DELITM "EEL"
+            SF 'IGN1ER'
+            DELITM "EEB"
+            SF 'IGN1ER'
+            DELITM "EER"
+            SF 'IGN1ER'
+            DELITM "VNL"
+            SF 'IGN1ER'
+            DELITM "VNB"
+            SF 'IGN1ER'
+            DELITM "VNR"
+            SF 'IGN1ER'
+            DELITM "MAL"
+            SF 'IGN1ER'
+            DELITM "MAB"
+            SF 'IGN1ER'
+            DELITM "MAR"
+            SF 'IGN1ER'
+            DELITM "JUL"
+            SF 'IGN1ER'
+            DELITM "JUB"
+            SF 'IGN1ER'
+            DELITM "JUR"
+            SF 'IGN1ER'
+            DELITM "SAL"
+            SF 'IGN1ER'
+            DELITM "SAB"
+            SF 'IGN1ER'
+            DELITM "SAR"
+            CF 'IGN1ER'
+            SF 14
+            RTN         ; X = the name
+          ENDIF 25
+        ENDIF 24
+      ENDIF 23
+    ENDIF 22
+  ENDIF 21
+ENDIF 20
+SF 'IGN1ER'             ; no file, or a table missing: none kept, X "NO FILE"
+DELITM "CSU"
+SF 'IGN1ER'
+DELITM "CVE"
+SF 'IGN1ER'
+DELITM "CMA"
+SF 'IGN1ER'
+DELITM "CJU"
+SF 'IGN1ER'
+DELITM "CSA"
+CF 'IGN1ER'
+XEQ 61
+DROP
+"NO FILE"
+RTN
 END
 
 

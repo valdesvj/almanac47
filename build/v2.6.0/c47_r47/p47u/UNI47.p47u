@@ -16,6 +16,8 @@ STO "ALMC"                              ; the variable ALMC
 DELITM "ALMC"
 STO "ALMQ"                              ; the variable ALMQ
 DELITM "ALMQ"
+STO "ALY"                               ; the variable ALY
+DELITM "ALY"
 STO "AQ"                                ; the variable AQ
 DELITM "AQ"
 STO "AQ1"                               ; the variable AQ1
@@ -46,6 +48,32 @@ STO "C1"                                ; the variable C1
 DELITM "C1"
 STO "C2"                                ; the variable C2
 DELITM "C2"
+STO "CAA"                               ; the variable CAA
+DELITM "CAA"
+STO "CAJ"                               ; the variable CAJ
+DELITM "CAJ"
+STO "CJU"                               ; the variable CJU
+DELITM "CJU"
+STO "CMA"                               ; the variable CMA
+DELITM "CMA"
+STO "CMO"                               ; the variable CMO
+DELITM "CMO"
+STO "CRW"                               ; the variable CRW
+DELITM "CRW"
+STO "CSA"                               ; the variable CSA
+DELITM "CSA"
+STO "CSU"                               ; the variable CSU
+DELITM "CSU"
+STO "CVE"                               ; the variable CVE
+DELITM "CVE"
+STO "CW0"                               ; the variable CW0
+DELITM "CW0"
+STO "CW1"                               ; the variable CW1
+DELITM "CW1"
+STO "CW2"                               ; the variable CW2
+DELITM "CW2"
+STO "CW3"                               ; the variable CW3
+DELITM "CW3"
 STO "DATE"                              ; the variable DATE
 DELITM "DATE"
 STO "EEB"                               ; the variable EEB

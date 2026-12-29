@@ -34,6 +34,7 @@ ROOT = os.path.dirname(HERE)
 sys.path[:0] = [HERE, os.path.join(ROOT, 'python')]
 import build_release_v230 as V                                                # noqa: E402
 import build_disk47 as B                                                      # noqa: E402
+import c47struct as C                                                         # noqa: E402
 
 VERSION = '2.6.0'
 NAME = 'One File'
@@ -79,6 +80,130 @@ CALLS = [('ALMA47', 'ENDDO 02'), ('N04', 'ELSE 04'), ('N63', 'ENDDO 01')]
 CALL_NOTE = 'KEYC: the R47 arrows as the C47 codes'
 
 
+# the cubic almanac tables (status C, loaded by CLD from DATA/ALCyyyy.d47): TGET's cubic part, CAUT, CSER and CLD at
+# the end of the program of TGET ("N49"), from programs_struct/one/CUBIC.txt (STRUCT, with its comments)
+CUBIC = os.path.join(ROOT, 'programs_struct', 'one', 'CUBIC.txt')
+N49_HEAD = [('FS? 15', 'the cubic tables (CLD set flag 15): LBL 40'), ('IF', None), ('XEQ 40', None), ('RTN', None),
+            ('ENDIF', None)]
+# SUNA ("N15") with the series deleted (flag 14): the L B R of the Earth from the tables (TGET body 7), as the series give them
+N15_HOOK = [('FS? 14', 'CLD deleted the series: L B R of the Earth from the cubic tables (LBL 08)'), ('XEQ 08', None),
+            ('FC? 14', 'the series (in memory, or CSER loaded them back: flag 14 clear)'), ('IF', None), ('RAD', None)]
+N15_LBR = [('RTN', None),
+           ('LBL 08', 'flag 14: TGET body 7, L B R of the Earth (rad, rad, au) -> R12 its longitude + 180, R15 -B, R39 R'),
+           ('RCL 30', None), ('7', None), ('XEQ "N49"', None),
+           ('X<0?', 'outside the tables and no file of the year: X = -1, the series'), ('RTN', None),
+           ('rad→deg', None), ('RCL 62', None), ('+', None), ('RCL 45', None), ('MOD', None), ('STO 12', None),
+           ('R↓', None), ('rad→deg', None), ('CHS', None), ('STO 15', None), ('R↓', None), ('STO 39', None), ('RTN', None)]
+# the status letter on each screen: "C" when a cubic file is in memory (flag 13), "T" the TBL tables (the Moon from them,
+# flag 11)
+STATUS = [('N01', 'LBL 09'), ('N04', 'LBL 17'), ('N06', 'LBL 09'), ('N61', 'LBL 12'), ('N62', 'LBL 06')]
+
+
+def _entries(L, comments):
+    """the lines -> [step, comment, line]; step None for a '@' line or an empty one"""
+    out = []
+    for l in L:
+        if not l.strip() or l.startswith('@'):
+            out.append([None, None, l])
+        elif comments and ' ;' in l:
+            a, b = l.split(' ;', 1)
+            out.append([C.plain([a])[0], b.strip() or None, l])
+        else:
+            out.append([C.plain([l])[0], None, l])
+    return out
+
+
+def _source(path):
+    return [[C.plain([l.split(' ;', 1)[0]])[0], l.split(' ;', 1)[1].strip() if ' ;' in l else None, None]
+            for l in open(path, encoding='utf-8').read().split('\n') if l.strip()]
+
+
+def _at(P, text, start=0):
+    i = [k for k in range(start, len(P)) if P[k][0] == text]
+    if not i:
+        raise SystemExit('build_release_v260: no %s in the program of %s, check the cubic patch' % (text, P[0][0]))
+    return i[0]
+
+
+def cubic(L, comments=False):
+    """ALMA47 with the cubic tables: TGET's cubic part and CLD in the program of N49, SUNA's L B R from the tables,
+    the status letter C; the structures of the programs it changes numbered again"""
+    E = _entries(L, comments)
+    progs, cur = [], []
+    for e in E:
+        cur.append(e)
+        if e[0] == 'END':
+            progs.append(cur)
+            cur = []
+    tail = cur
+    done = set()
+    for P in progs:
+        names = {e[0][5:-1] for e in P if e[0] and e[0].startswith('LBL "')}
+        new = None
+        if 'N49' in names:
+            i = _at(P, 'LBL "N49"') + 1
+            j = len(P) - 1
+            new = P[:i] + [[s, c, None] for s, c in N49_HEAD] + P[i:j] + [['RTN', None, None]] + _source(CUBIC) + P[j:]
+            done.add('N49')
+        if 'N15' in names:
+            k = _at(P, 'LBL "N15"')
+            i = _at(P, 'INDEX "VL"', k)
+            j = _at(P, 'STO 39', i)
+            if P[i - 1][0] != 'CF 12' or P[j - 1][0] != 'XEQ 01' or P[j - 2][0] != 'RCL "VR"':
+                raise SystemExit('build_release_v260: SUNA changed, check the cubic patch')
+            m = _at(P, 'LBL 05')
+            if [e[0] for e in P[m + 1:m + 4]] != ['RCL 30', 'RCL 46', 'XEQ "N49"'] or any(e[0] == 'LBL 08' for e in P):
+                raise SystemExit('build_release_v260: SUNA LBL 05 changed, check the cubic patch')
+            end = len(P) - 1
+            new = (P[:i] + [[s, c, None] for s, c in N15_HOOK] + P[i:j + 1] + [['ENDIF', None, None]] + P[j + 1:m + 1]
+                   + [['FS? 14', 'the cubic tables: SUNA computes the Sun from L B R (LBL 08), not from TGET', None],
+                      ['RTN', None, None]] + P[m + 1:end] + [[s, c, None] for s, c in N15_LBR] + P[end:])
+            done.add('N15')
+        for prog, lbl in STATUS:
+            if prog in names:
+                Q = new or P
+                k = _at(Q, 'LBL "%s"' % prog)
+                i = _at(Q, lbl, k) + 1
+                if Q[i][0] != '"T"' or not Q[i + 1][0].startswith('STO '):
+                    raise SystemExit('build_release_v260: the status letter of %s changed, check the cubic patch' % prog)
+                Q = Q[:i + 1] + [['FS? 13', 'C: the cubic tables (CLD)', None], ['"C"', None, None]] + Q[i + 1:]
+                call = 'XEQ ' + lbl[4:]                     # "S", and the letter of the tables when the Moon came from
+                x = [n for n in range(k, len(Q)) if Q[n][0] == call and Q[n - 1][0] == 'FS? 11']   # them (flag 11): also
+                if len(x) != 1:                                                                     # with a cubic file (13)
+                    raise SystemExit('build_release_v260: the status call of %s changed, check the cubic patch' % prog)
+                new = Q[:x[0] + 1] + [['FS? 13', 'a cubic file in memory: C (the Moon keeps its series)', None],
+                                      [call, None, None]] + Q[x[0] + 1:]
+                done.add(prog)
+        if new is not None:
+            P[:] = new
+    if done != {'N49', 'N15'} | {p for p, _ in STATUS}:
+        raise SystemExit('build_release_v260: the cubic patch found only %s' % sorted(done))
+    out = []
+    for P in progs:
+        if all(e[2] is not None for e in P):
+            out += [e[2] for e in P]
+            continue
+        steps = [e for e in P if e[0] is not None]
+        numbered = C.number_program([e[0] for e in steps])
+        if not comments:
+            out += numbered
+            continue
+        ind = C.indent(numbered)
+        k = 0
+        for e in P:
+            if e[0] is None:
+                out.append(e[2])
+                continue
+            s = ind[k]
+            k += 1
+            if e[2] is not None and ' ;' in e[2]:                 # an old line: its comment where it was
+                a, b = e[2].split(' ;', 1)
+                out.append('%-*s ;%s' % (len(a), s, b))
+            else:
+                out.append(('%-23s ; %s' % (s, e[1])) if e[1] else s)
+    return out + [e[2] for e in tail]
+
+
 def step(line):
     return line.split(';')[0].strip()
 
@@ -117,6 +242,7 @@ def p47u():
         ('@ Version: 2.5.0', '@ Version: 2.6.0'),
         ('@ Tested:  C47 firmware (PC simulator): installed by INST47',
          '@ Tested:  one file for the C47 and the R47: KTYP gives the arrow codes (tests/test_one_keys.py)\n'
+         '@ Tested:  the cubic tables of CLD against the series, the switch of year, C47 firmware (tests/test_one_cubic.py)\n'
          '@ Tested:  C47 firmware (PC simulator): installed by INST47'),
         ('@ The other keys as v2.2.0: + menu, up / down arrow one hour, 9 SNAP, 0 on the menu ends.',
          '@ The other keys as v2.2.0: + menu, up / down arrow one hour, 9 SNAP, 0 on the menu ends.\n'
@@ -124,10 +250,24 @@ def p47u():
          '@ lower (up 61, down 71) than the C47 (51, 61). At the start KTYP of key code 71 (the shift key on a C47, the\n'
          '@ down arrow on an R47) in KEYC ("N08") turns the R47 arrows into the C47 codes: one file for both.'),
         ), 'p47u')
-    L = one(src.rstrip('\n').split('\n'), comments=True)
+    L = cubic(one(src.rstrip('\n').split('\n'), comments=True), comments=True)
     d = [i for i, l in enumerate(L) if l.startswith('LBL "DEL47"')]
     assert len(d) == 1, 'p47u: no DEL47'
     return L[:d[0]] + B.commented(B.del47_check(B.FOLDER + '/'))
+
+
+CLD_HELP = [
+    '  XEQ "CLD"  CLD   X = "ALC2027" (the name of DATA/ALC2027.d47, a cubic table file of tools/almanac/cubic47.py)',
+    '                    -> X the name, status C: the Sun and the planets from the tables, the Moon from its',
+    '                       series; the Sun and planet series are deleted (memory). A date',
+    '                       of another year loads ALCyyyy.d47 of that year, no file: the series from',
+    '                       DATA/NAVSER.d47. X "NO FILE": nothing loaded, the series kept',
+]
+CUBIC_QS = (
+    'CUBIC TABLES (status C): copy ALC2027.d47 (one file a year) and NAVSER.d47 into the folder DATA, then\n'
+    '          "ALC2027" XEQ "CLD": the Sun and the planets come from the tables (below 0.02\' from the\n'
+    '          series), the Moon from its series; C at the end of the header. Another year loads its file\n'
+    '          by itself; with no file NAVSER.d47 brings the series back.\n')
 
 
 def title(v, what='(C47 / R47; the DM42n with the C47 firmware)'):
@@ -178,6 +318,9 @@ def quickstart(kb):
                      '           nothing. Copy the folder as in THE FILES above and XEQ "INST47" again.\n'),
                     ('MEMORY (program bytes, rejig): ALMA47 about 28.7 KB (with DEL47),',
                      'MEMORY (program bytes, rejig): ALMA47 about %.1f KB (with DEL47),' % (kb / 1000))), 'QUICKSTART')
+    q = replace(q, (('the position (your DR) on the right; T or S at the end (tables or series), as before.',
+                     'the position (your DR) on the right; C, T or S at the end (cubic tables, tables or series).'),
+                    (WHATSNEW, CUBIC_QS + WHATSNEW)), 'QUICKSTART cubic')
     return q.replace('_v2.5.0.zip', '_v2.6.0.zip').replace('not part of v2.2 - v2.5.', 'not part of v2.2 - v2.6.')
 
 
@@ -189,6 +332,15 @@ def labels():
     i = [k for k, l in enumerate(lab) if l.startswith('N63      WPLS')]
     assert len(i) == 1, 'ALMA47_LABELS: no N63 line'
     lab.insert(i[0] + 1, 'N08      KEYC    (in WPLS) after each key read: the R47 arrows get the C47 codes (KTYP), the stack kept')
+    i = [k for k, l in enumerate(lab) if l.startswith('N49      TGET')]
+    assert len(i) == 1, 'ALMA47_LABELS: no N49 line'
+    lab[i[0]] = ('N49      TGET    almanac tables: the cubic tables of CLD (Sun, planets, Aries), the Chebyshev tables of TBL; '
+                 'X = -1 when the date is not in them (the series then)')
+    lab.insert(i[0] + 1, 'CLD      CLD     (in the program of N49) X = "ALCyyyy": loads DATA/ALCyyyy.d47, the cubic tables; '
+                         'the other years by themselves')
+    i = [k for k, l in enumerate(lab) if l.startswith('Example: run ALMA47')]
+    assert len(i) == 1, 'ALMA47_LABELS: no example'
+    lab[i[0]:i[0]] = CLD_HELP
     return lab
 
 
@@ -202,7 +354,7 @@ def readme(src, dst, note):
 def c47_r47():
     with tempfile.TemporaryDirectory() as tmp:
         src = os.path.join(tmp, 'ALMA47.txt')
-        write(src, one(lines(SRC)))
+        write(src, cubic(one(lines(SRC))))
         B.SRC = {MODEL: src}
         sizes = B.build(OUT, sub=True, check=True)              # c47_r47/PROGRAMS/INST47, PROGRAMS/ALMA47/
         names = B.variables(src, *B.INIT.values())

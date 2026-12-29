@@ -2,8 +2,10 @@ LBL "CLD"
 REM "CLD - load a cubic almanac table file (status C): X = its name, e.g. \"ALC2027\" for DATA/ALC2027.d47"
 REM "Written by tools/almanac/cubic47.py. The tables in memory (TBL: TSU ... TAR, or an older cubic file) are deleted"
 REM "first: one period in memory. Loaded: flags 10, 13 (cubic) and 15 (automatic switch, CAUT) set; the series of the"
-REM "Sun, the planets and the Moon (NAVINIT) are deleted, flag 14 (SUNA takes L B R from the tables); X = the name."
-REM "No file: X \"NO FILE\", flag 13 clear, the series back (CSER) when they were deleted."
+REM "Sun and the planets (NAVINIT) are deleted, flag 14 (SUNA takes L B R from the tables); X = the name. The Moon keeps"
+REM "its series (ML MB MCL MCB): a cubic year of it is 70 KB, and RCLEL copies the whole matrix (2.1 x its size free)."
+REM "No file, or a table that did not fit: X \"NO FILE\", flag 13 clear, no table kept, the series back (CSER) when they"
+REM "were deleted."
 REM "FLAGS: 10 tables, 13 cubic tables, 14 series deleted, 15 automatic switch   VARIABLES: ALY (CAUT)"
 SF 'IGN1ER'
 DELITM "TSU"
@@ -19,16 +21,14 @@ SF 'IGN1ER'
 DELITM "TMO"
 SF 'IGN1ER'
 DELITM "TAR"
-SF 'IGN1ER'
-DELITM "CSU"
-SF 'IGN1ER'
-DELITM "CVE"
-SF 'IGN1ER'
-DELITM "CMA"
-SF 'IGN1ER'
-DELITM "CJU"
-SF 'IGN1ER'
-DELITM "CSA"
+REM "the five table names as 0: after IMPORTr each one is a matrix or still 0, never missing (INDEX below)"
+0
+STO "CSU"
+STO "CVE"
+STO "CMA"
+STO "CJU"
+STO "CSA"
+DROP
 SF 'IGN1ER'
 DELITM "CMO"
 CF 13
@@ -37,6 +37,27 @@ SF 'IGN1ER'
 IMPORTr
 FC? 'IGN1ER'
 GTO 01
+REM "every table a matrix (IMPORTr leaves a matrix that has no room as it was: 0): INDEX of a number is an error"
+SF 'IGN1ER'
+INDEX "CSU"
+FC? 'IGN1ER'
+GTO 05
+SF 'IGN1ER'
+INDEX "CVE"
+FC? 'IGN1ER'
+GTO 05
+SF 'IGN1ER'
+INDEX "CMA"
+FC? 'IGN1ER'
+GTO 05
+SF 'IGN1ER'
+INDEX "CJU"
+FC? 'IGN1ER'
+GTO 05
+SF 'IGN1ER'
+INDEX "CSA"
+FC? 'IGN1ER'
+GTO 05
 CF 'IGN1ER'
 SF 10
 SF 13
@@ -44,7 +65,7 @@ SF 15
 0
 STO "CAJ"
 DROP
-REM "the series are not needed while the tables cover the date: deleted (flag 14), CSER loads them again"
+REM "the Sun and planet series are not needed while the tables cover the date: deleted (flag 14), CSER loads them again"
 SF 'IGN1ER'
 DELITM "VL"
 SF 'IGN1ER'
@@ -81,16 +102,20 @@ SF 'IGN1ER'
 DELITM "SAB"
 SF 'IGN1ER'
 DELITM "SAR"
-SF 'IGN1ER'
-DELITM "ML"
-SF 'IGN1ER'
-DELITM "MB"
-SF 'IGN1ER'
-DELITM "MCL"
-SF 'IGN1ER'
-DELITM "MCB"
 SF 14
 RTN
+LBL 05
+REM "a table missing: none kept (memory for the series), X \"NO FILE\""
+SF 'IGN1ER'
+DELITM "CSU"
+SF 'IGN1ER'
+DELITM "CVE"
+SF 'IGN1ER'
+DELITM "CMA"
+SF 'IGN1ER'
+DELITM "CJU"
+SF 'IGN1ER'
+DELITM "CSA"
 LBL 01
 XEQ "CSER"
 DROP
