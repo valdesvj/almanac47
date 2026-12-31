@@ -192,12 +192,17 @@ INDEX "TAR"
 STO 09
 RTN
 LBL 40
-REM "cubic tables (flag 13, CLD loaded ALCyyyy.d47): CSU CVE CMA CJU CSA CMO, row 1 = JD0, step, N; nodes rows 2-N+1"
+REM "cubic tables (flag 13, CLD loaded ALCyyyy.d47): CSU CVE CMA CJU CSA, row 1 = JD0, step, N; nodes rows 2-N+1"
 REM "GHA = GHA Aries + SHA, GHA Aries = GMST + dpsi cos(eps0) (dpsi: CSU column 4); 4-point Lagrange in each matrix"
 DEG
 STO 00
 R↓
 STO 01
+REM "the Moon: no cubic table (a year of it is 70 KB, and RCLEL copies the whole matrix): X = -1, MOON's series"
+RCL 00
+5
+X=Y?
+GTO 49
 REM "GHA Aries of the last JD (CAJ, CAA: CLD sets CAJ 0): again for the same JD (MOON or PLAN after SUNA), LBL 38"
 RCL 00
 7
@@ -271,7 +276,7 @@ XEQ IND 02
 XEQ 41
 X<0?
 GTO 47
-REM "GHA -> R08, Dec -> R09; the Moon also HP (column 3) and SD"
+REM "GHA -> R08, Dec -> R09"
 1
 XEQ 43
 RCL+ 39
@@ -281,27 +286,6 @@ STO 08
 2
 XEQ 43
 STO 09
-RCL 00
-5
-X=Y?
-GTO 45
-RCL 09
-RCL 08
-RTN
-LBL 45
-3
-XEQ 43
-STO 02
-60
-÷
-SIN
-358473400
-×
-6378.14
-÷
-60
-÷
-RCL 02
 RCL 09
 RCL 08
 RTN
@@ -329,6 +313,10 @@ DEG
 STO 00
 R↓
 STO 01
+RCL 00
+5
+X=Y?
+GTO 49
 LBL 47
 REM "outside the cubic file (flag 15: automatic switch): CAUT loads the file of the year, then again (LBL 39);"
 REM "no file: X = -1, the series (CSER loaded them back when they were deleted)"
@@ -472,8 +460,5 @@ INDEX "CJU"
 RTN
 LBL 54
 INDEX "CSA"
-RTN
-LBL 55
-INDEX "CMO"
 RTN
 END

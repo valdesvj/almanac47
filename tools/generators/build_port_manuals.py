@@ -59,9 +59,10 @@ def moon47(n, where, start, keys, extra):
     return [PageBreak(), P('%d. MOON47: the Moon phase' % n, h2),
             P('MOON47 is a separate program, the Moon\'s phase page without NAV, INIT or the tables: %s. %s' % (where, start))
             ] + extra[0] + B([
-        '<b>The page:</b> the Moon as a disc (the lit part filled), the phase name, % lit, age in days, HP and SD, the next '
+        '<b>The page:</b> the Moon as a disc (DISC), the phase name, % lit, age in days, HP and SD, the next '
         'new Moon, first quarter, full Moon and last quarter (date and time UT), and the eight phase symbols with today\'s '
-        'one inverted. The phase does not depend on where you are; the latitude only turns the picture.',
+        'one inverted. The phase does not depend on where you are; the latitude only turns the picture.'
+        .replace('DISC', 'the shadow filled, as the C47 firmware\'s phase glyphs' if n == 12 else 'the lit part filled'),
         keys] + extra[1] + [
         '<b>Accuracy</b> against the full series of NAV, 2000–2050: phase times and age within 4 minutes (most within 1), '
         'HP 0.03′, SD 0.01′, % lit 0.03 %: the 20 largest terms of the Moon (Meeus, ch. 47), the same formulas as MOON47 '
@@ -70,11 +71,14 @@ def moon47(n, where, start, keys, extra):
 # ------------------------------------------------------------------ Free42 (DM42 / DM42n)
 def free42():
     F = lambda n: os.path.join(DOCS, 'free42', 'F42_%s.png' % n)
-    S = [P('Almanac 47 for Free42 v2.5.0', title),
-         P('SwissMicros DM42 / DM42n with the stock (Free42) firmware — user manual — version 2.5.0 (the programs of 2.1.0 Supercharger, your stack kept, UT / LT on +/-, TZ asked first)', sub), Spacer(1, 6),
-         P('What is new in v2.5.0 "Clean Exit"', h2)] + B([
-        'The Free42 programs are those of v2.4.0. v2.5.0 installs and removes the C47 / R47 ALMA47 by programs '
-        '(INST47, DEL47: READP and DELP, which Free42 does not have in a program); NAVFULL, NAVLITTLE and MOON47 here are unchanged.',
+    S = [P('Almanac 47 for Free42 v2.6.0', title),
+         P('SwissMicros DM42 / DM42n with the stock (Free42) firmware — user manual — version 2.6.0 (the programs of 2.1.0 Supercharger, your stack kept, UT / LT on +/-, TZ asked first)', sub), Spacer(1, 6),
+         P('What is new in v2.6.0 "One File"', h2)] + B([
+        'The Free42 programs are those of v2.4.0. v2.6.0 makes the C47 / R47 ALMA47 one file for both keyboards, '
+        'installed from one folder; v2.5.0 installs and removes the C47 / R47 ALMA47 by programs '
+        '(INST47, DEL47: READP and DELP, which Free42 does not have in a program); NAVFULL and NAVLITTLE here are unchanged.',
+        '<b>MOON47:</b> the disc and the eight phase symbols are drawn as the C47 firmware\'s own phase glyphs now, '
+        'with black for the shadow (before: black for the lit part). The same screen as MOON47 on the C47, pixel for pixel.',
         '<b>From v2.4.0 "Here and Now":</b>',
         '<b>Here and now with R/S.</b> NAV asks your time zone <b>TZ</b> first (hours east, −5 for UTC−5; R/S keeps the '
         'last one), then offers the calculator\'s date and time as UT (TIME − TZ, the date moved a day by DATE+ when UT '

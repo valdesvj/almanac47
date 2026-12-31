@@ -233,6 +233,7 @@ class Calc:
         k = str(int(k)) if isinstance(k, int) else k
         if k.startswith('R.'): loc, n = self.local(k); loc[n] = v; return
         if k == 'L': self.lastx = v; return                                    # STO L: LASTx (register L)
+        if not k.isdigit(): self.mats.pop(k, None)                             # a named variable holds one value: a number replaces a matrix
         self.reg[k.lstrip('0') or '0'] = v
     def indlab(self, n, pc):
         if isinstance(n, str): return n                     # XEQ IND r with a label name in r
@@ -552,6 +553,10 @@ class Calc:
                 # the firmware (fnAlphaPos): X (the text searched for) stays, the stack is lifted and X = its
                 # position in the register (from 0), -1 when it is not there
                 self.lastx = self.s[0]; self.push(D(str(self.rget(self.regkey(arg))).find(str(self.s[0])))); continue
+            if op == 'VERS':
+                # the firmware (fnVersion, master 271a9310b): in a program the stack is lifted and X = the text
+                # MODELTEXT VERSION1 " SHA " VERSION_SHORT; self.model: 'C47' (default) or 'R47'
+                self.push('%s 00.109.06.00a0 SHA 517756df' % getattr(self, 'model', 'C47')); continue
             if op == 'REM': continue
             if op == 'GRFNT' and not arg: self.grfnt = int(self.s[0]); continue   # font of ATEXT from X (10 tiny, 20 21 standard, 30 31 numeric); X stays
             if op == 'SNAP': self.snaps = getattr(self, 'snaps', []) + [list(self.pix)]; continue   # a picture of the screen
@@ -743,7 +748,14 @@ class Calc:
             if op in ('M.DIM', 'DIM'):                  # item 1526: Y x X zeros in the register (a new size)
                 r, c = int(self.s[1]), int(self.s[0]); k = arg.strip('"')
                 self.mats[k] = [[D(0)] * c for _ in range(r)]; self.reg.pop(k, None); continue
-            if op == 'INDEX': self.cur = arg; self.I = self.J = 1; continue
+            if op == 'INDEX':
+                # fnIndexMatrix (mathematics/matrix.c): a name that is not a matrix is the error "invalid data type",
+                # which IGN1ER ignores (the flag cleared)
+                if arg.strip('"') not in self.mats:
+                    if getattr(self, 'ign1er', False):
+                        self.ign1er = False; continue
+                    raise ValueError('INDEX %s: not a matrix' % arg)
+                self.cur = arg; self.I = self.J = 1; continue
             if op == 'STOIJ':
                 i, j = self.s[1], self.s[0]; m = self.mats[self.cur]
                 if i != int(i) or j != int(j) or not (1 <= i <= len(m) and 1 <= j <= len(m[0])):

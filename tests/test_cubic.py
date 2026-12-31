@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """test_cubic.py - the cubic almanac tables (status C): tools/almanac/cubic47.py, CLD and TGET's cubic part.
 
-  1. cubic47.py writes build/data/ALC2027.d47; its cubic values against the series (python/native/c47astro.py, the
-     same series as the C47 programs): below 0.02' for every body (GHA, Dec), the Moon's HP below 0.001'.
+  1. cubic47.py writes build/data/ALC2027.d47 (the Sun and the planets; the Moon keeps its series); its cubic values
+     against the series (python/native/c47astro.py, the same series as the C47 programs): below 0.02' (GHA, Dec).
   2. The C47 simulator (python/c47sim.py, IMPORTr as the firmware: tests/test_importr.py): CLD "ALC2027" loads the
-     file (flags 10 and 13 set, X the name); TGET for the 7 bodies at 60 times of 2027 = cubic47.get (1E-6 deg);
-     outside the file X = -1; CLD of a missing file: X "NO FILE", flag 13 clear, the TBL tables untouched.
-  4. The switch: CLD deletes the series (flag 14), SUNA MOON PLAN from the tables; another year loads its file (CAUT),
-     no file: the series from NAVSER.d47 (tools/almanac/navser47.py), a year tried once; no NAVSER: a STOP.
+     file (flags 10 and 13 set, X the name); TGET for 6 bodies (not the Moon: X = -1) at 60 times of 2027 = cubic47.get (1E-6 deg);
+     the Moon and outside the file X = -1; CLD of a missing file: X "NO FILE", flag 13 clear, the TBL tables untouched.
+  4. The switch: CLD deletes the Sun and planet series (flag 14; the Moon's stay), SUNA PLAN from the tables, MOON from
+     its series; another year loads its file (CAUT), no file: the series from NAVSER.d47 (tools/almanac/navser47.py),
+     a year tried once; no NAVSER: a STOP. A table that did not fit (IMPORTr leaves it 0): CLD keeps none, "NO FILE".
   3. The three sources, 2027-01 to 2027-09 (the period of build/TBL_1.txt): S the series, T the Chebyshev tables of
      JPL DE421 (TBL), C the cubic tables of the series: the largest differences C-S, S-T, C-T (arcmin).
     python3 tests/test_cubic.py"""
@@ -38,10 +39,8 @@ path, n, mats = cubic47.write(2027, out=data)
 J1, J2 = A.jd(2027, 1, 1), A.jd(2028, 1, 1)
 worst = cubic47.check(mats, J1, J2, n=300)
 for b, e in sorted(worst.items()):
-    lim = (0.02, 0.02, 0.001)
-    check(all(x < l for x, l in zip(e, lim)), '%-7s GHA %.4f\'  Dec %.4f\'%s' % (
-        NAMES[b], e[0], e[1], '  HP %.5f\'' % e[2] if len(e) > 2 else ''))
-check(n < 6000, 'ALC2027.d47: %d numbers, about %.0f KB in the C47' % (n, n * 16 / 1024))
+    check(e[0] < 0.02 and e[1] < 0.02, '%-7s GHA %.4f\'  Dec %.4f\'' % (NAMES[b], e[0], e[1]))
+check(n < 2000, 'ALC2027.d47: %d numbers, about %.0f KB in the C47' % (n, n * 16 / 1024))
 
 print('== 2. the C47 simulator: CLD and TGET')
 c = c47sim.load([os.path.join(ROOT, 'programs', f) for f in ('TGET.txt', 'CLD.txt')])
@@ -58,23 +57,24 @@ def run(label, *args):
 
 s = run('CLD', 'ALC2027')
 check(s[0] == 'ALC2027' and 10 in c.flags and 13 in c.flags and all(k in c.mats for k in cubic47.STEPS),
-      'CLD "ALC2027": loaded, flags 10 and 13 set, CSU CVE CMA CJU CSA CMO')
+      'CLD "ALC2027": loaded, flags 10 and 13 set, CSU CVE CMA CJU CSA')
 fm = {k: [[float(v) for v in r] for r in c.mats[k]] for k in cubic47.STEPS}       # the values as read from the file
 rnd = random.Random(13); dmax = 0.0; steps = []
 for i in range(60):
     j = J1 + rnd.random() * (J2 - J1)
-    for b in range(7):
+    for b in (0, 1, 2, 3, 4, 6):
         st0 = c.steps
         s = run('TGET', j, b)
         steps.append(c.steps - st0)
         ref = cubic47.get(fm, j, b)
-        got = [float(s[0]), float(s[1])] + ([float(s[2])] if b == 5 else [])
-        dmax = max(dmax, adiff(got[0], ref[0]) / 60, abs(got[1] - ref[1]), abs(got[2] - ref[2]) if b == 5 else 0)
+        dmax = max(dmax, adiff(float(s[0]), ref[0]) / 60, abs(float(s[1]) - ref[1]))
 # 1E-6 deg: Python's floats hold a JD near 2.46E6 to about 5E-10 day, and GHA Aries turns 361 deg a day (the C47: 34 digits)
-check(dmax < 1e-6, 'TGET (flag 13) = cubic47.get: 7 bodies x 60 times, largest difference %.1e deg; %d-%d steps a call'
+check(dmax < 1e-6, 'TGET (flag 13) = cubic47.get: 6 bodies x 60 times, largest difference %.1e deg; %d-%d steps a call'
       % (dmax, min(steps), max(steps)))
-s = run('TGET', A.jd(2029, 3, 1), 5)
+s = run('TGET', A.jd(2029, 3, 1), 2)
 check(float(s[0]) == -1, 'outside the file (March 2029): X = -1 (the series then)')
+s = run('TGET', A.jd(2027, 5, 1), 5)
+check(float(s[0]) == -1, 'the Moon in 2027: X = -1 (MOON takes its series)')
 c.mats['TSU'] = [[1.0]]
 s = run('CLD', 'ALC2031')
 check(s[0] == 'NO FILE' and 13 not in c.flags, 'CLD "ALC2031" (no file): X "NO FILE", flag 13 clear')
@@ -88,16 +88,16 @@ for i in range(400):
     S = {0: (sun.gha, sun.dec), 5: A.moon(sun)[:2], 6: (sun.aries, 0.0)}
     for p in (1, 2, 3, 4):
         S[p] = A.planet(sun, p)[:2]
-    for b in range(7):
+    for b in (0, 1, 2, 3, 4, 6):
         T = tb.get(j, b); C = cubic47.get(mats, j, b)
         w = W.setdefault(b, [0.0] * 6)
         for k, (x, y) in enumerate(((C, S[b]), (S[b], T), (C, T))):
             w[2 * k] = max(w[2 * k], adiff(x[0], y[0])); w[2 * k + 1] = max(w[2 * k + 1], abs(x[1] - y[1]) * 60)
 print('          C - S (cubic)        S - T (series)       C - T            arcmin: GHA, Dec')
-for b in range(7):
+for b in (0, 1, 2, 3, 4, 6):
     w = W[b]
     print('  %-8s %7.4f %7.4f      %7.4f %7.4f      %7.4f %7.4f' % ((NAMES[b],) + tuple(w)))
-check(all(W[b][0] < 0.02 and W[b][1] < 0.02 for b in range(7)), 'C - S below 0.02\' for every body')
+check(all(W[b][0] < 0.02 and W[b][1] < 0.02 for b in (0, 1, 2, 3, 4, 6)), 'C - S below 0.02\' for every body')
 
 print('== 4. the automatic switch (CAUT, flag 15) and the series deleted (flag 14): SUNA MOON PLAN TGET CLD + NAVINIT_FAST')
 import shutil, navser47
@@ -132,16 +132,16 @@ def sun(j):
 J27, J28, J29 = A.jd(2027, 5, 10, 7.5), A.jd(2028, 2, 3, 21.25), A.jd(2029, 8, 1, 3.0)
 s = run('CLD', 'ALC2027')
 check(s[0] == 'ALC2027' and {10, 13, 14, 15} <= c.flags and not any(k in c.mats for k in SER),
-      'CLD "ALC2027": flags 10 13 14 15, the 22 series matrices deleted (ST NU ALMC ALMQ kept: %s)'
-      % all(k in c.mats for k in ('ST', 'NU', 'ALMC', 'ALMQ')))
+      'CLD "ALC2027": flags 10 13 14 15, the 18 Sun and planet series deleted (ML MB MCL MCB ST NU ALMC ALMQ kept: %s)'
+      % all(k in c.mats for k in ('ML', 'MB', 'MCL', 'MCB', 'ST', 'NU', 'ALMC', 'ALMQ')))
 e, t = moon(J27); es = sun(J27)
-check(e < 0.02 and t and es < 0.002, '2027, no series: MOON %.4f\' (C, flag 11), SUNA R74 R76 R80 %.5f\'' % (e, es))
+check(e < 0.05 and not t and es < 0.002, '2027: MOON %.4f\' (its series, flag 11 clear), SUNA R74 R76 R80 %.5f\'' % (e, es))
 p2 = run('PLAN', J27, 2); r2 = A.planet(A.Sun(J27), 2)
 check(adiff(float(p2[0]), r2[0]) < 0.02 and abs(float(p2[1]) - r2[1]) * 60 < 0.02, 'PLAN Mars 2027 from the cubic tables')
 del reads[:]
 e, t = moon(J28)
-check(e < 0.02 and t and reads == ['ALC2028.d47'] and 14 in c.flags and float(c.rget(c.regkey('ALY'))) == 2028,
-      '2028: CAUT loads ALC2028.d47 by itself (%s), MOON %.4f\', series still deleted' % (reads, e))
+check(e < 0.05 and not t and reads == ['ALC2028.d47'] and 14 in c.flags and float(c.rget(c.regkey('ALY'))) == 2028,
+      '2028: CAUT loads ALC2028.d47 by itself (%s, SUNA for MOON), MOON %.4f\', series still deleted' % (reads, e))
 os.remove(os.path.join(data4, 'ALC2028.d47'))
 del reads[:]
 e, t = moon(J29)
@@ -151,7 +151,7 @@ del reads[:]
 st0 = c.steps; moon(J29 + 1); n29 = c.steps - st0
 check(reads == [], '2029 again: no file read (ALY = 2029), %d steps' % n29)
 e, t = moon(J27)
-check(e < 0.02 and t and reads == ['ALC2027.d47'] and 14 in c.flags and not any(k in c.mats for k in SER),
+check(e < 0.05 and not t and reads == ['ALC2027.d47'] and 14 in c.flags and not any(k in c.mats for k in SER),
       'back to 2027: ALC2027.d47 again (%s), the series deleted again, MOON %.4f\'' % (reads, e))
 
 # the optimised SUNA of the release builds (tools/navopt_engine.py) without the series: the same values
@@ -169,8 +169,26 @@ c2.run('INIT', maxsteps=10 ** 8)
 c, c1 = c2, c
 run('CLD', 'ALC2027')
 e, t = moon(J27); es = sun(J27)
-check(e < 0.02 and t and es < 0.002 and 14 in c.flags, 'optimised SUNA (navopt), no series: MOON %.4f\', SUNA %.5f\'' % (e, es))
+check(e < 0.05 and not t and es < 0.002 and 14 in c.flags, 'optimised SUNA (navopt), no series: MOON %.4f\', SUNA %.5f\'' % (e, es))
 c = c1
+
+# a table that did not fit: the firmware's IMPORTr leaves the variable as it was (0 here): CLD keeps none
+imp2 = c.import_d47
+
+
+def short(fn):
+    imp2(fn)
+    if os.path.basename(fn).startswith('ALC'):
+        c.mats.pop('CSA', None); c.reg['CSA'] = D(0)
+
+
+c.import_d47 = short
+s = run('CLD', 'ALC2027')
+c.import_d47 = imp2
+check(s[0] == 'NO FILE' and 13 not in c.flags and not any(k in c.mats or k in c.reg for k in cubic47.STEPS)
+      and all(k in c.mats for k in SER),
+      'CSA not loaded: X "NO FILE", flag 13 clear, no table kept, the series back from NAVSER')
+run('CLD', 'ALC2027')                                          # the tables again, the series deleted
 os.remove(os.path.join(data4, 'NAVSER.d47'))
 del reads[:]; c.stops[:] = []
 try:

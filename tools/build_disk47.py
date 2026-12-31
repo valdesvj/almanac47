@@ -42,6 +42,12 @@ SRC = {'c47': os.path.join(ROOT, 'build', 'v2.4.0', 'c47', 'ALMA47.txt'),
 INIT = {'NAVINIT': os.path.join(ROOT, 'build', 'c47', 'NAVINIT_FAST.txt'),
         'NAVFULL': os.path.join(ROOT, 'build', 'c47', 'NAVINIT_FULL.txt')}
 FOLDER = 'ALMA47'
+FULL = True                    # False (v2.6.0 on): NAVINIT FAST only, INST47 has no INST47F and there is no NAVFULL
+
+
+def inits():
+    """the NAVINIT files of the build: {name: listing}"""
+    return {k: v for k, v in INIT.items() if FULL or k != 'NAVFULL'}
 
 # op: (stand-in rejig knows, its bytes, the op's bytes); items.h: NOP 1542, READP 1567, LBL? 1503, DELP 1425
 SWAP = {'READP': ('NOP', (134, 6), (134, 31)), 'DELP': ('LBL?', (133, 223), (133, 145))}
@@ -124,6 +130,64 @@ def inst47(pfx):
             'LBL 09', '"ALMA47 IS IN: XEQ DEL47"', 'RTN', 'END']
 
 
+NOFOLDER = 'NO PROGRAMS/ALMA47 FOLDER'
+IGN = "SF ‘IGN1ER’"                          # the next error does not stop the program; the flag is cleared if one came
+IGN_FAILED = "FC?C ‘IGN1ER’"                 # the READP before it could not read its file
+
+
+def inst47_check(pfx):
+    """inst47 that checks each READP (v2.6.0): a file it cannot read (no folder PROGRAMS/ALMA47/ on the disk, or a file
+    missing) ends with X = NOFOLDER instead of the firmware's error. The firmware cannot make a folder (WRITEP is not
+    programmable and nothing calls mkdir on the calculator): the user copies it over USB. [(step, comment)]"""
+    return [('LBL "INST47"', 'INST47 - installs ALMA47 with NAVINIT FAST (2026-2030): the one program you load by hand'),
+            ('"%sNAVINIT"' % pfx, 'the NAVINIT FAST file, PROGRAMS/%sNAVINIT.p47' % pfx)] + ([
+            ('GTO 01', 'to the common part'),
+            ('LBL "INST47F"', 'INST47F - the same with NAVINIT FULL (2000-2050)'),
+            ('"%sNAVFULL"' % pfx, 'the NAVINIT FULL file (also LBL "NAVINIT")'),
+            ('LBL 01', 'the common part: X holds the NAVINIT file')] if FULL else []) + [
+            ('LBL? "ALMA47"', 'ALMA47 in memory already?'), ('GTO 09', 'yes: refuse (nothing is loaded twice)'),
+            ('LBL? "NAVINIT"', 'a NAVINIT left in memory?'),
+            ('DELP "NAVINIT"', 'yes: delete it (else XEQ would find it, not the one loaded now)'),
+            (IGN, 'a missing file must not stop INST47 with an error'),
+            ('READP', 'load PROGRAMS/<X>.p47 (READP in a program takes the name from X; X stays)'),
+            (IGN_FAILED, 'not read (the flag is cleared by the error)?'), ('GTO 08', 'yes: say where the folder goes'),
+            ('XEQ "NAVINIT"', 'build the matrices (FAST 2026-2030 or FULL 2000-2050)' if FULL else
+             'build the matrices (NAVINIT FAST: the period in its header)'),
+            ('DELP "NAVINIT"', 'delete NAVINIT: only the matrices stay (NAVINIT FULL and ALMA47 do not fit together)'
+             if FULL else 'delete NAVINIT: only the matrices stay'),
+            ('"%sALMA47"' % pfx, 'the file of the 27 programs of ALMA47 and DEL47'),
+            (IGN, None), ('READP', 'load them all at once (one .p47, many ENDs)'),
+            (IGN_FAILED, 'not read?'), ('GTO 08', None),
+            ('"ALMA47 READY: XEQ ALMA47"', 'the message left in X'),
+            ('DELP "INST47"', 'delete the installer itself: DELP of the running program stops it'),
+            ('LBL 08', 'a file not found: the folder ALMA47 is not in PROGRAMS on the disk'),
+            ('"%s"' % NOFOLDER, 'the message: copy the folder ALMA47 of the zip into PROGRAMS (USB)'), ('RTN', 'stop'),
+            ('LBL 09', 'ALMA47 found in memory'), ('"ALMA47 IS IN: XEQ DEL47"', 'the message: remove it first'),
+            ('RTN', 'stop'), ('END', None)]
+
+
+def del47_check(pfx):
+    """del47 that checks its READP (v2.6.0): no UNI47 on the disk -> X = NOFOLDER, nothing deleted. [(step, comment)]"""
+    return [('LBL "DEL47"', 'DEL47 - removes ALMA47: reads the uninstaller UNI47 from its folder and runs it'),
+            ('LBL? "UNI47"', 'UNI47 in memory already (a run stopped before its end)?'), ('GTO 01', 'yes: run it'),
+            ('"%sUNI47"' % pfx, 'the file PROGRAMS/<X>.p47'),
+            (IGN, 'a missing file must not stop DEL47 with an error'),
+            ('READP', 'load it (it takes no memory until now)'),
+            (IGN_FAILED, 'not read?'), ('GTO 08', 'yes: say where the folder goes; nothing is deleted'),
+            ('LBL 01', 'UNI47 in memory (found or just loaded)'),
+            ('XEQ "UNI47"', 'UNI47: it deletes this program too, then itself; DELP drops the return stack, so it never comes back here'),
+            ('LBL 08', 'UNI47 not found: the folder ALMA47 is not in PROGRAMS on the disk'),
+            ('"%s"' % NOFOLDER, 'the message'), ('RTN', None), ('END', 'the end of DEL47')]
+
+
+def steps_of(pairs):
+    return [s for s, _ in pairs]
+
+
+def commented(pairs):
+    return [('%-39s ; %s' % (s, c)) if c else s for s, c in pairs]
+
+
 def del47(pfx):
     return ['LBL "DEL47"', 'LBL? "UNI47"', 'GTO 01', '"%sUNI47"' % pfx, 'READP', 'LBL 01', 'XEQ "UNI47"', 'END']
 
@@ -149,7 +213,7 @@ def _commented(steps, notes):
     return [('%-39s ; %s' % (st, notes[i])) if i in notes else st for i, st in enumerate(steps)]
 
 
-def inst47_p47u(pfx, version):
+def inst47_p47u(pfx, version, check=False):
     steps = inst47(pfx)
     notes = {0: 'INST47 - installs ALMA47 with NAVINIT FAST (2026-2030): the one program you load by hand',
              1: 'the NAVINIT FAST file, PROGRAMS/%sNAVINIT.p47' % pfx, 2: 'to the common part',
@@ -163,14 +227,21 @@ def inst47_p47u(pfx, version):
              13: 'the file of the 27 programs of ALMA47 and DEL47', 14: 'load them all at once (one .p47, many ENDs)',
              15: 'the message left in X', 16: 'delete the installer itself: DELP of the running program stops it',
              17: 'ALMA47 found in memory', 18: 'the message: remove it first', 19: 'stop'}
-    head = ['@ Index:   Installer of Almanac 47 (ALMA47) from the folder PROGRAMS/%s' % pfx.rstrip('/')] + \
+    head = [('@ Index:   Installer of Almanac 47 (ALMA47) from the folder PROGRAMS/%s' % pfx.rstrip('/')) if FULL
+            else '@ Index:   Installer of Almanac 47 from PROGRAMS/ALMA47'] + \
            [h % version if '%s' in h else h for h in HEAD] + [
-        '@ Input:   PROGRAMS/%s with ALMA47.p47, NAVINIT.p47, NAVFULL.p47 (the folder of the zip)' % pfx.rstrip('/'),
+        '@ Input:   PROGRAMS/%s with ALMA47.p47, NAVINIT.p47%s (the folder of the zip)' % (pfx.rstrip('/'), ', NAVFULL.p47' if FULL else ''),
         '@ Output:  X "ALMA47 READY: XEQ ALMA47"; in memory the 27 programs of ALMA47, DEL47 and the matrices of NAVINIT',
         '@',
-        '@ XEQ "INST47" (FAST) or XEQ "INST47F" (FULL). Load this program by hand (I/O, READP); it does the rest and',
+        ('@ XEQ "INST47" (FAST) or XEQ "INST47F" (FULL). Load this program by hand (I/O, READP); it does the rest and'
+         if FULL else '@ XEQ "INST47" (NAVINIT FAST). Load this program by hand (I/O, READP); it does the rest and'),
         '@ deletes itself. With ALMA47 already in memory it leaves X "ALMA47 IS IN: XEQ DEL47" and loads nothing.',
         '@']
+    if check:
+        return head[:-1] + [
+            '@ A file it cannot read (the folder ALMA47 not in PROGRAMS on the disk, or a file missing): X "%s",' % NOFOLDER,
+            '@ no error. The calculator cannot make a folder: copy ALMA47 of the zip into PROGRAMS over USB.',
+            '@'] + commented(inst47_check(pfx))
     return head + _commented(steps, notes)
 
 
@@ -197,7 +268,8 @@ def uni47_p47u(names, progs, version):
         i += 2
     notes[i] = 'the message left in X'
     notes[i + 1] = 'delete UNI47 itself: DELP of the running program stops it'
-    head = ['@ Index:   Uninstaller of Almanac 47 (ALMA47): every program and variable of it'] + \
+    head = ['@ Index:   Uninstaller of Almanac 47 (ALMA47): every program and variable of it' if FULL
+            else '@ Index:   Uninstaller of Almanac 47: its programs and variables'] + \
            [h % version if '%s' in h else h for h in HEAD] + [
         '@ Input:   none (XEQ "DEL47", or after v2.4.0 load this file by hand and XEQ "UNI47")',
         '@ Output:  X "ALMA47 DELETED"; your programs, the numbered registers and the flags are not touched',
@@ -225,11 +297,11 @@ def app_dir(base, sub):
     return os.path.join(base, 'PROGRAMS', FOLDER) if sub else os.path.join(base, FOLDER)
 
 
-def build(out, sub):
+def build(out, sub, check=False):
     """out/<c47|r47>/: PROGRAMS/INST47 and the application's folder (.p47, and .txt but for NAVINIT); only these two
     are replaced in out/<model>/. Returns {model: {name: (steps, bytes)}}."""
     pfx = FOLDER + '/' if sub else '../' + FOLDER + '/'
-    names = variables(SRC['c47'], SRC['r47'], *INIT.values())
+    names = variables(*SRC.values(), *inits().values())
     sizes = {}
     for model, src in SRC.items():
         base = os.path.join(out, model)
@@ -238,13 +310,13 @@ def build(out, sub):
         pg, app = os.path.join(base, 'PROGRAMS'), app_dir(base, sub)
         os.makedirs(app, exist_ok=True)
         os.makedirs(pg, exist_ok=True)
-        alma = lines(src) + del47(pfx)
+        alma = lines(src) + (steps_of(del47_check(pfx)) if check else del47(pfx))
         progs = programs(alma)
         assert len(progs) == 28 and progs[0] == 'ALMA47' and progs[-1] == 'DEL47', progs
-        files = {os.path.join(pg, 'INST47'): inst47(pfx),
+        files = {os.path.join(pg, 'INST47'): steps_of(inst47_check(pfx)) if check else inst47(pfx),
                  os.path.join(app, 'ALMA47'): alma,
                  os.path.join(app, 'UNI47'): uni47(names, progs + ['NAVINIT'])}   # a NAVINIT left too
-        for name, f in INIT.items():
+        for name, f in inits().items():
             files[os.path.join(app, name)] = lines(f)
         sizes[model] = {}
         for f, steps in files.items():

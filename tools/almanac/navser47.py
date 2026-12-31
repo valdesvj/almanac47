@@ -5,9 +5,9 @@
   python3 tools/almanac/navser47.py --init FILE  -> from another NAVINIT (build/NAVINIT_FULL.txt: 2000-2050)
   python3 tools/almanac/navser47.py --out DIR
 
-INIT of the NAVINIT runs in the C47 simulator (python/c47sim.py); the file holds the matrices of the Sun, the
-planets and the Moon (VL VB VR EEL ... SAR, ML MB MCL MCB), the ones CLD deletes when a cubic table file is loaded
-(flag 14). ST NU ALMC ALMQ stay in the calculator. The FAST series are valid for their period (the VL header:
+INIT of the NAVINIT runs in the C47 simulator (python/c47sim.py); the file holds the matrices of the Sun and the
+planets (VL VB VR EEL ... SAR), the ones CLD deletes when a cubic table file is loaded (flag 14). The Moon's series
+(ML MB MCL MCB: MOON has no cubic table) and ST NU ALMC ALMQ stay in the calculator. The FAST series are valid for their period (the VL header:
 first and end JD); outside it SUNA sets flag 12 (X on the screens), as with NAVINIT_FAST."""
 import argparse, os, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.join(ROOT, 'python'))
 import c47sim
 
 SERIES = ('VL', 'VB', 'VR', 'EEL', 'EEB', 'EER', 'VNL', 'VNB', 'VNR', 'MAL', 'MAB', 'MAR',
-          'JUL', 'JUB', 'JUR', 'SAL', 'SAB', 'SAR', 'ML', 'MB', 'MCL', 'MCB')
+          'JUL', 'JUB', 'JUR', 'SAL', 'SAB', 'SAR')
 
 
 def fmt(v):

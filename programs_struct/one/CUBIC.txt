@@ -1,0 +1,349 @@
+LBL 40                                  ; cubic tables (flag 15, set by CLD): Y = JD, X = body 0-7 (as TGET)
+LocR 02                                 ; R.00 body, R.01 JD
+DEG
+STO R.00
+R↓
+STO R.01
+RCL R.00
+5
+X=Y?                                    ; the Moon has no cubic table (a year is 70 KB): X = -1, MOON's series
+IF
+  -1
+  RTN
+ENDIF
+DO                                      ; again after CAUT loaded the file of the year
+  FS? 13                                ; a cubic file in memory
+  IF
+    RCL R.01
+    RCL R.00
+    XEQ 42
+    X≥0?                                ; the date is in the file: the values
+    RTN
+  ENDIF
+  FC? 15                                ; no automatic switch: X = -1
+  IF
+    -1
+    RTN
+  ENDIF
+  RCL R.01
+  XEQ 60                                ; CAUT: the file of the year of the JD
+  X<0?                                  ; no file, or tried already: X = -1, the series
+  RTN
+  X=0?
+WHILE
+ENDDO
+RTN
+LBL 41                                  ; X = JD, a table indexed: CRW its first row, CW0-CW3 the weights of the
+STO 33                                  ; 4-point Lagrange; X = 0, or -1 outside the table
+1
+1
+STOIJ
+RCLEL                                   ; row 1: JD0, step, N
+STO- 33
+J+
+RCLEL
+STO÷ 33                                 ; R33 = (JD - JD0) / step
+J+
+RCLEL
+3
+-
+RCL 33
+X<0?
+IF
+  -1
+  RTN
+ENDIF
+IP                                      ; k from 1 to N - 3: the nodes k-1 ... k+2
+X>Y?
+IF
+  -1
+  RTN
+ENDIF
+1
+X>Y?
+IF
+  -1
+  RTN
+ENDIF
+X<>Y
+STO- 33                                 ; R33 = t, from 0 to 1
+1
++
+STO "CRW"                               ; the first row: k + 1
+RCL 33
+1
+-
+RCL 33
+2
+-
+×
+STO "CW1"                               ; (t-1)(t-2)
+RCL× 33
+-6
+÷
+STO "CW0"                               ; w0 = -t(t-1)(t-2)/6
+RCL 33
+1
++
+STO× "CW1"
+2
+STO÷ "CW1"                              ; w1 = (t+1)(t-1)(t-2)/2
+RCL 33
+1
++
+RCL× 33
+STO "CW3"                               ; (t+1)t
+RCL 33
+2
+-
+×
+-2
+÷
+STO "CW2"                               ; w2 = -(t+1)t(t-2)/2
+RCL 33
+1
+-
+STO× "CW3"
+6
+STO÷ "CW3"                              ; w3 = (t+1)t(t-1)/6
+0
+RTN
+LBL 42                                  ; Y = JD, X = body, a cubic file in memory: the values, or X = -1
+LocR 03                                 ; R.00 body, R.01 JD, R.02 GHA Aries
+STO R.00
+R↓
+STO R.01
+-1
+STO R.02
+RCL R.00
+7
+X≠Y?
+IF
+  RCL "CAJ"                             ; GHA Aries of the last JD (CAJ, CAA): MOON or PLAN after SUNA
+  RCL R.01
+  X=Y?
+  IF
+    RCL "CAA"
+    STO R.02
+  ENDIF
+ENDIF
+RCL R.02
+X<0?
+IF
+  INDEX "CSU"
+  RCL R.01
+  XEQ 41
+  X<0?
+  RTN
+  4
+  XEQ 43                                ; GHA Aries = GMST + dpsi cos(eps0), dpsi (arcsec) from CSU column 4
+  3600
+  ÷
+  RCL R.01
+  2451545
+  -
+  36525
+  ÷
+  -0.0130042
+  ×
+  23.4392911
+  +
+  COS
+  ×
+  STO R.02
+  RCL R.01
+  2451545
+  -
+  ENTER
+  360.98564736629
+  ×
+  280.46061837
+  +
+  X<>Y
+  36525
+  ÷
+  x²
+  0.000387933
+  ×
+  +
+  RCL+ R.02
+  360
+  MOD
+  STO R.02
+  RCL R.01
+  STO "CAJ"
+  RCL R.02
+  STO "CAA"
+  RCL R.00
+  7
+  X=Y?
+  IF
+    7                                   ; body 7: the series' L, B (rad), R (au) of the Earth, CSU columns 5 6 7
+    XEQ 43
+    STO R.00
+    6
+    XEQ 43
+    STO R.02
+    5
+    XEQ 43
+    STO R.01
+    RCL R.00
+    RCL R.02
+    RCL R.01
+    RTN
+  ENDIF
+ENDIF
+RCL R.00
+6
+X=Y?
+IF
+  0                                     ; Aries: X = GHA, Y = 0
+  RCL R.02
+  RTN
+ENDIF
+RCL R.00
+50
++
+STO R.00
+XEQ IND R.00                            ; INDEX the table of the body
+RCL R.01
+XEQ 41
+X<0?
+RTN
+2
+XEQ 43
+STO R.00                                ; Dec
+1
+XEQ 43
+RCL+ R.02                               ; GHA = GHA Aries + SHA
+360
+MOD
+RCL R.00
+X<>Y
+RTN
+LBL 43                                  ; X = a column: the sum of the weights times the rows CRW ... CRW + 3
+RCL "CRW"
+X<>Y
+STOIJ
+RCLEL
+RCL× "CW0"
+I+
+RCLEL
+RCL× "CW1"
++
+I+
+RCLEL
+RCL× "CW2"
++
+I+
+RCLEL
+RCL× "CW3"
++
+RTN
+LBL 50                                  ; the table of each body: 50 Sun, 51-54 the planets
+INDEX "CSU"
+RTN
+LBL 51                                  ; the table of Venus (XEQ IND from TGET's cubic part)
+INDEX "CVE"
+RTN
+LBL 52                                  ; the table of Mars (XEQ IND from TGET's cubic part)
+INDEX "CMA"
+RTN
+LBL 53                                  ; the table of Jupiter (XEQ IND from TGET's cubic part)
+INDEX "CJU"
+RTN
+LBL 54                                  ; the table of Saturn (XEQ IND from TGET's cubic part)
+INDEX "CSA"
+RTN
+LBL 60                                  ; CAUT: X = JD outside the tables: loads DATA/ALCyyyy.d47 of its year (CLD),
+LocR 02                                 ; X = 0; a year tried already or no file: X = -1 (the series)
+2451544.5
+-
+365.25
+÷
+IP
+2000
++
+STO R.00                                ; the year: 2000 + IP((JD - 2451544.5) / 365.25)
+0
+STO+ "ALY"                              ; ALY made when it is missing
+DROP
+RCL "ALY"
+X≠Y?
+IF
+  RCL R.00
+  STO "ALY"
+  "ALC"
+  STO R.01
+  RCL R.00
+  αIP R.01
+  RCL R.01
+  XEQ "CLD"
+  FS? 13
+  IF
+    0
+    RTN
+  ENDIF
+ENDIF
+-1                                      ; no file of the year: the series of NAVINIT (always in memory)
+RTN
+LBL "CLD"                               ; CLD: X = the name of a cubic table file, "ALC2027" for DATA/ALC2027.d47
+0                                       ; the five names as 0: after IMPORTr each one is a matrix, or still 0  (no TBL tables TSU ... TAR to delete: not part of v2.2 on)
+STO "CSU"
+STO "CVE"
+STO "CMA"
+STO "CJU"
+STO "CSA"
+DROP
+CF 13
+SF 'IGN1ER'
+IMPORTr
+FS? 'IGN1ER'                            ; the file was read
+IF
+  SF 'IGN1ER'
+  INDEX "CSU"                           ; INDEX of a number (a table that did not fit) is an error
+  FS? 'IGN1ER'
+  IF
+    SF 'IGN1ER'
+    INDEX "CVE"
+    FS? 'IGN1ER'
+    IF
+      SF 'IGN1ER'
+      INDEX "CMA"
+      FS? 'IGN1ER'
+      IF
+        SF 'IGN1ER'
+        INDEX "CJU"
+        FS? 'IGN1ER'
+        IF
+          SF 'IGN1ER'
+          INDEX "CSA"
+          FS? 'IGN1ER'
+          IF
+            SF 10                       ; loaded: flags 10 (tables), 13 (cubic), 15 (automatic switch)
+            SF 13
+            SF 15
+            0
+            STO "CAJ"
+            DROP                        ; the series of NAVINIT stay: without the file they are used again
+            RTN                         ; X = the name
+          ENDIF
+        ENDIF
+      ENDIF
+    ENDIF
+  ENDIF
+ENDIF
+SF 'IGN1ER'                             ; no file, or a table missing: none kept, X "NO FILE"
+DELITM "CSU"
+SF 'IGN1ER'
+DELITM "CVE"
+SF 'IGN1ER'
+DELITM "CMA"
+SF 'IGN1ER'
+DELITM "CJU"
+SF 'IGN1ER'
+DELITM "CSA"
+CF 'IGN1ER'
+DROP
+"NO FILE"
+RTN
