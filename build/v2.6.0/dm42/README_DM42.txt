@@ -1,8 +1,8 @@
 ALMANAC 47 v2.6.0 "One File" LITTLE - the old DM42 with the C47 firmware
 ==============================================================================
 
-v2.6.0 "One File": NAVLITTLE and MOON47 as v2.5.0 (only the C47 / R47 ALMA47 changed: one file for both
-keyboards).
+v2.6.0 "One File": NAVLITTLE as v2.5.0; MOON47 draws the Moon phases as the C47 firmware's own glyphs
+(black = the shadow).
 v2.5.0 "Clean Exit": NAVLITTLE and MOON47 as v2.4.0 (only the C47 / R47 ALMA47 changed: it is installed and
 removed by programs, INST47 and DEL47).
 v2.4.0: ALMA47 (NAVLITTLE) asks TZ first (the hours of your clock from UT, west -, R/S keeps

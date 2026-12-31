@@ -2,7 +2,7 @@
 """test_one_keys.py - v2.6.0's one ALMA47 for the C47 and the R47 (tools/build_release_v260.py, build/v2.6.0/c47_r47/):
 
   1. the listing is v2.5.0's C47 ALMA47 with XEQ "N08" after its three key reads and KEYC at the end of WPLS, and the
-     cubic tables (build_release_v260.py cubic(), tests/test_one_cubic.py), nothing else; the p47u is the listing
+     cubic tables (build_release_v260.py cubic(), tests/test_one_cubic.py), the firmware glyphs (tools/fwglyphs47.py), nothing else; the p47u is the listing
   2. c47sim (VERS: model C47 or R47): with the C47 keys and with the R47 keys (up 61, down 71)
      every screen pixel for pixel v2.5.0's C47 ALMA47 with the C47 keys, on the menu and on each view 1-8 (the arrows,
      +/-, + and 0), the stack and LASTx back; on the R47 XEQ (51) moves no hour
@@ -97,13 +97,13 @@ def main():
     C = R.lines(OLD)
     O = R.lines(NEW)
     dc, do = C.index('LBL "DEL47"'), O.index('LBL "DEL47"')
-    ok(O[:do] == R.cubic(R.one(C[:dc])) and O[do:] == R.B.steps_of(R.B.del47_check(R.B.FOLDER + '/')),
+    ok(O[:do] == R.FW.alma47(R.cubic(R.one(C[:dc]))) and O[do:] == R.B.steps_of(R.B.del47_check(R.B.FOLDER + '/')),
        'the listing: v2.5.0\'s C47 ALMA47 with XEQ "N08" after the 3 key reads and KEYC, the cubic tables (CLD, '
-       'tests/test_one_cubic.py; %d steps more), DEL47 that checks its READP' % (do - dc))
+       'tests/test_one_cubic.py), the firmware glyphs in PSYB (tools/fwglyphs47.py; %+d steps), DEL47 that checks its READP' % (do - dc))
     P = R.B.strip_p47u(R.lines(os.path.join(R.ONE, 'p47u', 'ALMA47.p47u')))
     ok(P == O, 'p47u/ALMA47.p47u: the same steps')
     firmware()
-    Cn = nav(C)
+    Cn = nav(R.FW.alma47(C))                  # v2.5.0 with the same glyphs: KEYC changes no pixel
     cases = [('FULL', ('2026.1004', '9.30', '25.20', '55.12'), None), ('FAST', ('2027.0315', '3.30', '-33.54', '18.25'), 3)]
     for init, (dt, ut, la, lo), tz in cases:
         inp = (('DATE', dt), ('UTC', ut), ('LAT', la), ('LON', lo))

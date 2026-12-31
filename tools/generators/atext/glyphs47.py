@@ -160,7 +160,7 @@ SMALL = {
 
 
 def moon_phase(theta, r=5.75, n=12):
-    """A Moon phase, 12 x 12: the lit part filled, the dark part as the outline (northern view:
+    """(no longer used: PHASES are the firmware's glyphs) A Moon phase, 12 x 12: the lit part filled, the dark part as the outline (northern view:
     waxing lit on the right). theta: 0 new, 90 first quarter, 180 full, 270 last quarter."""
     import math
     c = (n - 1) / 2
@@ -182,9 +182,107 @@ def moon_phase(theta, r=5.75, n=12):
     return rows
 
 
-# the eight phases as codes '0' ... '7' (new, waxing crescent, first quarter, waxing gibbous, full,
-# waning gibbous, last quarter, waning crescent); crescents and gibbous drawn a little wider
-PHASES = {str(k): moon_phase(t) for k, t in enumerate((0, 62, 90, 122, 180, 238, 270, 298))}
+# the eight phases as codes '0' ... '7' (new, waxing crescent, first quarter, waxing gibbous, full, waning gibbous,
+# last quarter, waning crescent): the firmware's own glyphs U+045B-0462 (standardFont, master 61d97c955), black =
+# the shadow, white = the lit part (northern view: waxing lit on the right), pixel for pixel as ATEXT draws them
+PHASES = {
+    '0': ['....####....',
+          '..########..',
+          '.##########.',
+          '.##########.',
+          '############',
+          '############',
+          '############',
+          '############',
+          '.##########.',
+          '.##########.',
+          '..########..',
+          '....####....'],    # new
+    '1': ['....####....',
+          '..########..',
+          '.######.###.',
+          '.######..##.',
+          '########..##',
+          '########..##',
+          '########..##',
+          '########..##',
+          '.######..##.',
+          '.######.###.',
+          '..########..',
+          '....####....'],    # waxing crescent
+    '2': ['....####....',
+          '..########..',
+          '.#####..###.',
+          '.#####...##.',
+          '######....##',
+          '######....##',
+          '######....##',
+          '######....##',
+          '.#####...##.',
+          '.#####..###.',
+          '..########..',
+          '....####....'],    # first quarter
+    '3': ['....####....',
+          '..########..',
+          '.###....###.',
+          '.##......##.',
+          '###.......##',
+          '####......##',
+          '####......##',
+          '###.......##',
+          '.##......##.',
+          '.###....###.',
+          '..########..',
+          '....####....'],    # waxing gibbous
+    '4': ['....####....',
+          '..########..',
+          '.###....###.',
+          '.##......##.',
+          '##........##',
+          '##........##',
+          '##........##',
+          '##........##',
+          '.##......##.',
+          '.###....###.',
+          '..########..',
+          '....####....'],    # full
+    '5': ['....####....',
+          '..########..',
+          '.###....###.',
+          '.##......##.',
+          '##.......###',
+          '##......####',
+          '##......####',
+          '##.......###',
+          '.##......##.',
+          '.###....###.',
+          '..########..',
+          '....####....'],    # waning gibbous
+    '6': ['....####....',
+          '..########..',
+          '.###..#####.',
+          '.##...#####.',
+          '##....######',
+          '##....######',
+          '##....######',
+          '##....######',
+          '.##...#####.',
+          '.###..#####.',
+          '..########..',
+          '....####....'],    # last quarter
+    '7': ['....####....',
+          '..########..',
+          '.###.######.',
+          '.##..######.',
+          '##..########',
+          '##..########',
+          '##..########',
+          '##..########',
+          '.##..######.',
+          '.###.######.',
+          '..########..',
+          '....####....'],    # waning crescent
+}
 BIG.update(PHASES)
 
 def columns(rows):

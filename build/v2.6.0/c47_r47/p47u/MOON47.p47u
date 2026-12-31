@@ -129,6 +129,7 @@ RCL 28
 360
 ×
 COS
+CHS
 X=0?
 1E-30
 STO 30
@@ -138,7 +139,7 @@ RCL 28
 29.530589
 2
 ÷
-X<Y?
+X≥Y?
 XEQ 34
 RCL 32
 X≠0?
@@ -244,51 +245,6 @@ ABS
 +
 αIP 53
 XEQ 05
-RTN
-LBL 07                  ; 07 columns shared by the phase symbols (called 3 times)
-XEQ 09
-110000000011#2
-XEQ 46
-RTN
-LBL 08                  ; 08 columns shared by the phase symbols (called 3 times)
-XEQ 10
-XEQ 45
-AGRAPH D
-RTN
-LBL 09                  ; 09 columns shared by the phase symbols (called 2 times)
-RCL 35
-RCL 34
-XEQ 42
-1100001100#2
-XEQ 43
-RTN
-LBL 10                  ; 10 columns shared by the phase symbols (called 2 times)
-RCL 35
-RCL 34
-XEQ 42
-1111111100#2
-R↓
-XEQ 44
-RTN
-LBL 11                  ; 11 columns shared by the phase symbols; the next column (called 2 times)
-XEQ 43
-1100001100#2
-R↓
-AGRAPH D
-XEQ 42
-2
-+
-STO 34
-RTN
-LBL 12                  ; 12 columns shared by the phase symbols; the next column (called 4 times)
-XEQ 44
-1111111100#2
-R↓
-AGRAPH D
-XEQ 42
-2
-+
-STO 34
 RTN
 LBL 13                  ; 13 a value in minutes of arc: one decimal and ' (called 2 times)
 XEQ 19
@@ -795,15 +751,15 @@ X<>Y
 X<>Y
 RTN
 LBL 50                  ; XEQ IND table: the eight phase symbols (characters 0-7) - 2 first quarter
-XEQ 07
-XEQ 45
-XEQ 12
-RTN
-LBL 27                  ; 27 columns shared by the phase symbols (called 3 times)
-AGRAPH D
-AGRAPH D
-110000000011#2
-XEQ 11
+"ѝ"
+RCL 35
+4
+-
+RCL 34
+ATEXT Z
+3
++
+STO 34
 RTN
 LBL 28                  ; 28 Z row, Y column, X value -> R35, R34, R38 (called 4 times)
 STO 38
@@ -1388,84 +1344,82 @@ WSIZE 64
 RCL 35
 RCL 34
 RTN
-LBL 42                  ; 42 columns shared by the phase symbols (called 4 times)
-111111000#2
-R↓
-AGRAPH D
-RTN
 LBL 48                  ; 0 new Moon
-XEQ 07
-XEQ 27
+"ћ"
+RCL 35
+4
+-
+RCL 34
+ATEXT Z
+3
++
+STO 34
 RTN
 LBL 55                  ; 7 waning crescent
-XEQ 10
-111100001111#2
-XEQ 46
-XEQ 27
+"Ѣ"
+RCL 35
+4
+-
+RCL 34
+ATEXT Z
+3
++
+STO 34
 RTN
 LBL 52                  ; 4 full Moon
-XEQ 08
-AGRAPH D
-AGRAPH D
-XEQ 12
+"џ"
+RCL 35
+4
+-
+RCL 34
+ATEXT Z
+3
++
+STO 34
 RTN
 LBL 54                  ; 6 last quarter
-XEQ 08
-100000000001#2
-R↓
-XEQ 27
+"ѡ"
+RCL 35
+4
+-
+RCL 34
+ATEXT Z
+3
++
+STO 34
 RTN
 LBL 51                  ; 3 waxing gibbous
-XEQ 09
-110111111011#2
-R↓
-AGRAPH D
-XEQ 45
-AGRAPH D
-AGRAPH D
-XEQ 12
+"ў"
+RCL 35
+4
+-
+RCL 34
+ATEXT Z
+3
++
+STO 34
 RTN
 LBL 53                  ; 5 waning gibbous
-XEQ 08
-AGRAPH D
-AGRAPH D
-110111111011#2
-XEQ 11
+"Ѡ"
+RCL 35
+4
+-
+RCL 34
+ATEXT Z
+3
++
+STO 34
 RTN
 LBL 49                  ; 1 waxing crescent
-XEQ 07
-AGRAPH D
-AGRAPH D
-111100001111#2
-R↓
-XEQ 12
-RTN
-LBL 43                  ; 43 columns shared by the phase symbols (called 2 times)
-R↓
-AGRAPH D
-11000000110#2
-R↓
-AGRAPH D
-RTN
-LBL 44                  ; 44 columns shared by the phase symbols (called 2 times)
-AGRAPH D
-11111111110#2
-R↓
-AGRAPH D
-RTN
-LBL 45                  ; 45 columns shared by the phase symbols (called 3 times)
-111111111111#2
-R↓
-AGRAPH D
-AGRAPH D
-RTN
-LBL 46                  ; 46 columns shared by the phase symbols (called 2 times)
-R↓
-AGRAPH D
-100000000001#2
-R↓
-AGRAPH D
-AGRAPH D
+"ќ"
+RCL 35
+4
+-
+RCL 34
+ATEXT Z
+3
++
+STO 34
 RTN
 LBL 47                  ; 47 the new Moon before, when the one found is after now (called 1 time)
 RCL 27

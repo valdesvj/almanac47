@@ -3,7 +3,7 @@
 programs_struct/one/CUBIC.txt): TGET's cubic part, CAUT, CSER and CLD in the program of N49, SUNA's L B R of the Earth
 from the tables (flag 14), the status letter C.
 
-  1. the listing: the programs of N49, N15 and the five status letters are the only ones changed, their structures VALID;
+  1. the listing: the programs of N49, N15, the five status letters and PSYB (N81: the firmware glyphs) are the only ones changed, their structures VALID;
      UNI47 deletes the new variables
   2. c47sim, ALMA47 with NAVINIT_FAST (ALMA47's own start as SETUP: R43-R98, C1 ...): before and after CLD "ALC2027",
      SUNA (N15) PLN2 (N28) for the 4 planets and MOO2 (N25) at n times of 2027: cubic - series below 0.02', the Moon
@@ -101,6 +101,7 @@ def listing():
                      - {'N08'})
     check(len(po) == len(pn), '%d programs, as v2.5.0' % len(pn))
     want = ['N01', 'N04', 'N06', 'N15', 'N16', 'N17', 'N18', 'N19', 'N49', 'N61', 'N62']
+    want = sorted(set(want) | {l[5:-1] for P in pn if 'LBL "N81"' in P for l in P if l.startswith('LBL "N')})  # PSYB: the glyphs
     check([n for n in changed if n != 'N63'] == want, 'changed: the programs of %s (N63: KEYC)' % ' '.join(changed))
     check(all(not C.check(P) for P in pn), 'every program VALID')
     u = lines(os.path.join(NEW, 'UNI47.txt'))

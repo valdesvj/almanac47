@@ -36,6 +36,7 @@ sys.path[:0] = [HERE, os.path.join(ROOT, 'python')]
 import build_release_v230 as V                                                # noqa: E402
 import build_disk47 as B                                                      # noqa: E402
 import c47struct as C                                                         # noqa: E402
+import fwglyphs47 as FW                                                        # noqa: E402
 
 VERSION = '2.6.0'
 NAME = 'One File'
@@ -251,7 +252,7 @@ def p47u():
          '@ lower (up 61, down 71) than the C47 (51, 61). After each key read KEYC ("N08") asks VERS for the model\n'
          '@ ("R47 ..." on an R47) and turns the R47 arrows into the C47 codes: one file for both.'),
         ), 'p47u')
-    L = cubic(one(src.rstrip('\n').split('\n'), comments=True), comments=True)
+    L = FW.alma47(cubic(one(src.rstrip('\n').split('\n'), comments=True), comments=True))
     d = [i for i, l in enumerate(L) if l.startswith('LBL "DEL47"')]
     assert len(d) == 1, 'p47u: no DEL47'
     return L[:d[0]] + B.commented(B.del47_check(B.FOLDER + '/'))
@@ -355,14 +356,16 @@ def readme(src, dst, note):
 def c47_r47():
     with tempfile.TemporaryDirectory() as tmp:
         src = os.path.join(tmp, 'ALMA47.txt')
-        write(src, cubic(one(lines(SRC))))
+        write(src, FW.alma47(cubic(one(lines(SRC)))))
         B.SRC = {MODEL: src}
         sizes = B.build(OUT, sub=True, check=True)              # c47_r47/PROGRAMS/INST47, PROGRAMS/ALMA47/
         names = B.variables(src, *B.INIT.values())
     app = B.app_dir(ONE, True)                      # everything in PROGRAMS/ALMA47/: INST47 too, and MOON47
     for ext in ('.p47', '.txt'):
         os.replace(os.path.join(ONE, 'PROGRAMS', 'INST47' + ext), os.path.join(app, 'INST47' + ext))
-        shutil.copyfile(os.path.join(PREV, 'c47', 'MOON47' + ext), os.path.join(app, 'MOON47' + ext))
+    moon = FW.disc_shadow(FW.moon47(lines(os.path.join(PREV, 'c47', 'MOON47.txt'))))      # the phases with the firmware's glyphs
+    write(os.path.join(app, 'MOON47.txt'), moon)
+    B.p47(moon, os.path.join(app, 'MOON47.p47'))
     for n in ('MOON47.txt', 'MOON47.p47'):          # v2.6.0 before the one folder had them here
         if os.path.exists(os.path.join(ONE, n)):
             os.remove(os.path.join(ONE, n))
@@ -376,7 +379,23 @@ def c47_r47():
         assert B.strip_p47u(text) == listing, 'p47u/%s.p47u is not the .p47' % name
         write(os.path.join(ONE, 'p47u', name + '.p47u'), text[:-1] if text[-1] == '' else text)
     write(os.path.join(ONE, 'QUICKSTART.txt'), quickstart(sizes[MODEL]['ALMA47'][1]).rstrip('\n').split('\n'))
-    shutil.copyfile(os.path.join(PREV, 'c47', 'p47u', 'MOON47.p47u'), os.path.join(ONE, 'p47u', 'MOON47.p47u'))
+    mu = FW.disc_shadow(FW.moon47(open(os.path.join(PREV, 'c47', 'p47u', 'MOON47.p47u'), encoding='utf-8').read().rstrip('\n').split('\n')))
+    assert B.strip_p47u(mu) == moon, 'p47u/MOON47.p47u is not the .p47'
+    write(os.path.join(ONE, 'p47u', 'MOON47.p47u'), mu)
+
+
+def f42run(txt):
+    """txt -> the .raw beside it with tools/f42/f42run (F42RUN, or the main checkout's, the binary is not in git)"""
+    import subprocess
+    run = next((r for r in (os.environ.get('F42RUN'), os.path.join(ROOT, 'tools', 'f42', 'f42run'),
+                            os.path.expanduser('~/opt/almanac47/tools/f42/f42run')) if r and os.path.exists(r)), None)
+    if not run:
+        raise SystemExit('no f42run (sh tools/f42/setup.sh, or F42RUN=...): %s.raw not written' % txt[:-4])
+    raw = txt[:-4] + '.raw'
+    if os.path.exists(raw):
+        os.remove(raw)
+    r = subprocess.run([run], input='paste %s\nexport %s\n' % (txt, raw), text=True, capture_output=True)
+    assert os.path.exists(raw), r.stdout[-300:] + r.stderr[-300:]
 
 
 def others():
@@ -385,13 +404,21 @@ def others():
                      (F42, ('NAVFULL.txt', 'NAVFULL.raw', 'NAVLITTLE.txt', 'NAVLITTLE.raw', 'MOON47.txt', 'MOON47.raw'))):
         os.makedirs(d, exist_ok=True)
         for n in names:
-            shutil.copyfile(os.path.join(PREV, os.path.basename(d), n), os.path.join(d, n))
+            if not n.startswith('MOON47'):
+                shutil.copyfile(os.path.join(PREV, os.path.basename(d), n), os.path.join(d, n))
+    # MOON47: the phase symbols with the firmware's bitmaps and the disc with black = the shadow; AGRAPH (no such font)
+    moon = FW.disc_shadow(FW.moon47_dm42(lines(os.path.join(PREV, 'dm42', 'MOON47.txt'))))
+    write(os.path.join(DM42, 'MOON47.txt'), moon)
+    B.p47(moon, os.path.join(DM42, 'MOON47.p47'))
+    moon = FW.disc_shadow(FW.moon47_f42(lines(os.path.join(PREV, 'free42', 'MOON47.txt'))))
+    write(os.path.join(F42, 'MOON47.txt'), moon)
+    f42run(os.path.join(F42, 'MOON47.txt'))
     readme(os.path.join(PREV, 'dm42', 'README_DM42.txt'), os.path.join(DM42, 'README_DM42.txt'),
-           'v2.6.0 "One File": NAVLITTLE and MOON47 as v2.5.0 (only the C47 / R47 ALMA47 changed: one file for both\n'
-           'keyboards).')
+           'v2.6.0 "One File": NAVLITTLE as v2.5.0; MOON47 draws the Moon phases as the C47 firmware\'s own glyphs\n'
+           '(black = the shadow).')
     readme(os.path.join(PREV, 'free42', 'README_F42.txt'), os.path.join(F42, 'README_F42.txt'),
-           'v2.6.0 "One File": the Free42 programs as v2.5.0 (only the C47 / R47 ALMA47 changed: one file for both\n'
-           'keyboards).')
+           'v2.6.0 "One File": the Free42 programs as v2.5.0; MOON47 draws the Moon phases as the C47 firmware\'s own\n'
+           'glyphs (black = the shadow).')
 
 
 def zips():

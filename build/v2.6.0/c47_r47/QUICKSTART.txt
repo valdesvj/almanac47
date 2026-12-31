@@ -97,7 +97,7 @@ REGISTERS AND STACK: ALMA47 gives you back your stack (X ... D, the 8 levels) an
   An X in the top right corner: the date is outside the matrices' period (FAST: 2026-2030).
   A body below the horizon (in practice the Sun) has its Hc shown white on black.
 
-MEMORY (program bytes, rejig): ALMA47 about 30.4 KB (with DEL47), MOON47 about 4.6 KB; NAVINIT while loaded:
+MEMORY (program bytes, rejig): ALMA47 about 29.4 KB (with DEL47), MOON47 about 4.6 KB; NAVINIT while loaded:
   FAST 28.5 KB, FULL 57.8 KB. The matrices: FAST about 55 KB, FULL about 95 KB; the cache ALMC about 6 KB.
 
 CUBIC TABLES (status C): copy ALC2027.d47 (one file a year) and NAVSER.d47 into the folder DATA, then
