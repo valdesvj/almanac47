@@ -413,61 +413,61 @@ DELITM "YY"
 STO "YZ"                                ; the variable YZ
 DELITM "YZ"
 LBL? "ALMA47"                           ; each program of ALMA47 if it is there (LBL? skips the DELP when not: v2.4.0 has no DEL47) ...
-DELP "ALMA47"                           ; DELP ALMA47: deletes the program that holds the label ALMA47
+DELP "ALMA47"                           ; DELP ALMA47: deletes the program that contains the label ALMA47
 LBL? "N95"
-DELP "N95"                              ; DELP N95: deletes the program that holds the label N95
+DELP "N95"                              ; DELP N95: deletes the program that contains the label N95
 LBL? "N80"
-DELP "N80"                              ; DELP N80: deletes the program that holds the label N80
+DELP "N80"                              ; DELP N80: deletes the program that contains the label N80
 LBL? "N61"
-DELP "N61"                              ; DELP N61: deletes the program that holds the label N61
+DELP "N61"                              ; DELP N61: deletes the program that contains the label N61
 LBL? "N82"
-DELP "N82"                              ; DELP N82: deletes the program that holds the label N82
+DELP "N82"                              ; DELP N82: deletes the program that contains the label N82
 LBL? "N62"
-DELP "N62"                              ; DELP N62: deletes the program that holds the label N62
+DELP "N62"                              ; DELP N62: deletes the program that contains the label N62
 LBL? "N29"
-DELP "N29"                              ; DELP N29: deletes the program that holds the label N29
+DELP "N29"                              ; DELP N29: deletes the program that contains the label N29
 LBL? "N32"
-DELP "N32"                              ; DELP N32: deletes the program that holds the label N32
+DELP "N32"                              ; DELP N32: deletes the program that contains the label N32
 LBL? "N18"
-DELP "N18"                              ; DELP N18: deletes the program that holds the label N18
+DELP "N18"                              ; DELP N18: deletes the program that contains the label N18
 LBL? "N83"
-DELP "N83"                              ; DELP N83: deletes the program that holds the label N83
+DELP "N83"                              ; DELP N83: deletes the program that contains the label N83
 LBL? "N69"
-DELP "N69"                              ; DELP N69: deletes the program that holds the label N69
+DELP "N69"                              ; DELP N69: deletes the program that contains the label N69
 LBL? "N25"
-DELP "N25"                              ; DELP N25: deletes the program that holds the label N25
+DELP "N25"                              ; DELP N25: deletes the program that contains the label N25
 LBL? "N38"
-DELP "N38"                              ; DELP N38: deletes the program that holds the label N38
+DELP "N38"                              ; DELP N38: deletes the program that contains the label N38
 LBL? "N81"
-DELP "N81"                              ; DELP N81: deletes the program that holds the label N81
+DELP "N81"                              ; DELP N81: deletes the program that contains the label N81
 LBL? "N04"
-DELP "N04"                              ; DELP N04: deletes the program that holds the label N04
+DELP "N04"                              ; DELP N04: deletes the program that contains the label N04
 LBL? "N06"
-DELP "N06"                              ; DELP N06: deletes the program that holds the label N06
+DELP "N06"                              ; DELP N06: deletes the program that contains the label N06
 LBL? "N01"
-DELP "N01"                              ; DELP N01: deletes the program that holds the label N01
+DELP "N01"                              ; DELP N01: deletes the program that contains the label N01
 LBL? "N98"
-DELP "N98"                              ; DELP N98: deletes the program that holds the label N98
+DELP "N98"                              ; DELP N98: deletes the program that contains the label N98
 LBL? "N48"
-DELP "N48"                              ; DELP N48: deletes the program that holds the label N48
+DELP "N48"                              ; DELP N48: deletes the program that contains the label N48
 LBL? "N46"
-DELP "N46"                              ; DELP N46: deletes the program that holds the label N46
+DELP "N46"                              ; DELP N46: deletes the program that contains the label N46
 LBL? "N63"
-DELP "N63"                              ; DELP N63: deletes the program that holds the label N63
+DELP "N63"                              ; DELP N63: deletes the program that contains the label N63
 LBL? "N02"
-DELP "N02"                              ; DELP N02: deletes the program that holds the label N02
+DELP "N02"                              ; DELP N02: deletes the program that contains the label N02
 LBL? "N84"
-DELP "N84"                              ; DELP N84: deletes the program that holds the label N84
+DELP "N84"                              ; DELP N84: deletes the program that contains the label N84
 LBL? "N90"
-DELP "N90"                              ; DELP N90: deletes the program that holds the label N90
+DELP "N90"                              ; DELP N90: deletes the program that contains the label N90
 LBL? "N89"
-DELP "N89"                              ; DELP N89: deletes the program that holds the label N89
+DELP "N89"                              ; DELP N89: deletes the program that contains the label N89
 LBL? "N49"
-DELP "N49"                              ; DELP N49: deletes the program that holds the label N49
+DELP "N49"                              ; DELP N49: deletes the program that contains the label N49
 LBL? "N85"
-DELP "N85"                              ; DELP N85: deletes the program that holds the label N85
+DELP "N85"                              ; DELP N85: deletes the program that contains the label N85
 LBL? "DEL47"
-DELP "DEL47"                            ; DELP DEL47: deletes the program that holds the label DEL47
+DELP "DEL47"                            ; DELP DEL47: deletes the program that contains the label DEL47
 LBL? "NAVINIT"
 DELP "NAVINIT"                          ; a NAVINIT left in memory
 "ALMA47 DELETED"                        ; the message left in X

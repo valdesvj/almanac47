@@ -1,4 +1,4 @@
-LBL 40                                  ; cubic tables (flag 15, set by CLD): Y = JD, X = body 0-7 (as TGET)
+LBL 40                                  ; cubic tables (flag 15: set by ALMA47's start and by CLD): Y = JD, X = body 0-7 (as TGET)
 LocR 02                                 ; R.00 body, R.01 JD
 DEG
 STO R.00

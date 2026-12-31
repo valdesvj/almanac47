@@ -12,7 +12,7 @@ ALMA47 = r"""@ Index:   Celestial navigation almanac, sky charts, sight reductio
 @          the astro glyphs of the standardFont, READP / DELP / IMPORTr in a program, ATEXT, GRFNT, STRUCT
 @ Tested:  C47 simulator (python/c47sim.py): every view pixel for pixel v2.5.0 but the glyphs, with the C47 and the
 @          R47 keys; the stack and LASTx kept, R00-R06 / R99 kept (tests/test_one_keys.py)
-@ Tested:  C47 and R47 firmware (PC builds of master): KEYC with the real VERS; INST47, every page, DEL47
+@ Tested:  C47 and R47 firmware (PC builds of master): VERS at the start, KEYC; INST47, every page, DEL47
 @          (tests/test_disk47.py); the cubic tables found by themselves, cubic - series 0.006' (tests/test_one_cubic.py)
 @ Tested:  against JPL DE421 with ERFA (IAU 2006/2000A), 2026-2030: Sun 0.011', planets 0.058', Moon 0.089',
 @          stars 0.003' at most (tests/test_ephem.py); on a DM42n with the C47 firmware of 29 Dec 2026
@@ -60,6 +60,7 @@ ALMA47 = r"""@ Index:   Celestial navigation almanac, sky charts, sight reductio
 @ ---- What it changes on your calculator ----
 @ Your stack (all 8 levels) and LASTx are given back when it ends (LocR 9 / STOS R.00 ... RCLS R.00, the trick from
 @ the SwissMicros forum). It uses the registers R07-R98 and clears only those (R-CLR): R00-R06 and R99 stay yours.
+@ It sets the flags 10-16 for its own use (16: an R47; 47 is yours: set, the hourglass shows grains of sand).
 @ It keeps its named matrices (NAVINIT's data, the cache ALMC, a loaded cubic table) and DATE, UTC, LAT, LON, TZ,
 @ TZLT between runs. Memory: ALMA47 29 KB; NAVINIT's matrices 55 KB; a cubic table 29 KB while it is used. About
 @ 143 KB of the 256 KB stay free after INST47.

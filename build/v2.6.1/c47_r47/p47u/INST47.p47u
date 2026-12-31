@@ -7,7 +7,7 @@
 @ Input:   PROGRAMS/ALMA47 with ALMA47.p47, NAVINIT.p47 (the folder of the zip)
 @ Output:  X "ALMA47 READY: XEQ ALMA47"; in memory the 27 programs of ALMA47, DEL47 and the matrices of NAVINIT
 @
-@ XEQ "INST47" (NAVINIT FAST). Load this program by hand (I/O, READP); it does the rest and
+@ XEQ "INST47" (NAVINIT FAST). Load this program by hand (I/O, READP); it does everything else and
 @ deletes itself. With ALMA47 already in memory it leaves X "ALMA47 IS IN: XEQ DEL47" and loads nothing.
 @ A file it cannot read (the folder ALMA47 not in PROGRAMS on the disk, or a file missing): X "NO PROGRAMS/ALMA47 FOLDER",
 @ no error. The calculator cannot make a folder: copy ALMA47 of the zip into PROGRAMS over USB.
@@ -21,7 +21,7 @@ DELP "NAVINIT"                          ; yes: delete it (else XEQ would find it
 SF ‘IGN1ER’                             ; a missing file must not stop INST47 with an error
 READP                                   ; load PROGRAMS/<X>.p47 (READP in a program takes the name from X; X stays)
 FC?C ‘IGN1ER’                           ; not read (the flag is cleared by the error)?
-GTO 08                                  ; yes: say where the folder goes
+GTO 08                                  ; yes: display where the folder goes
 XEQ "NAVINIT"                           ; build the matrices (NAVINIT FAST: the period in its header)
 DELP "NAVINIT"                          ; delete NAVINIT: only the matrices stay
 "ALMA47/ALMA47"                         ; the file of the 27 programs of ALMA47 and DEL47

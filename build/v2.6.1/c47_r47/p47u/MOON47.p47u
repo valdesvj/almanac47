@@ -18,7 +18,7 @@
 @ (Meeus, Astronomical Algorithms ch. 47): the phase times within about 4 minutes, HP within 0.03'.
 @
 @ ---- How to use it ----
-@ Load MOON47 and XEQ 'MOON47'. It asks nothing: it reads the date and time from the clock as UT. If your clock is
+@ Load MOON47 and XEQ 'MOON47'. It asks nothing: it takes the date and time from the clock as UT. If your clock is
 @ on local time, store the zone once: 4 STO "TZ" for a clock on UT+4 (TZ stays for the next runs).
 @   0          turns the picture to the view from the south, and back
 @   +/-        the clock line and the next phases in UT or in LT = UT + TZ (the variable TZLT keeps the choice)
@@ -40,7 +40,7 @@
 @ the shadow (the cosine of the age changes sign, LBL 03). 2.3.0: +/- UT or LT. 2.2.2: the disc with two AGRAPH
 @ words a column (each half one word 2^(b+1) - 2^a): the page in about 21 000 steps instead of 30 000.
 @
-LBL 01                  ; 01 a run of rows (Y = a, X = b, |y| from the centre) into the column: the outline [R45, R49] or the lit part (b = R49: R45 = the lower start; an inner part: 04) (called 3 times)
+LBL 01                  ; 01 a run of rows (Y = a, X = b, |y| from the centre) into the column: the outline [R45, R49] or the filled part, the shadow since 2.6.0 (b = R49: R45 = the lower start; an inner part: 04) (called 3 times)
 STO 49
 R↓
 STO 48
@@ -57,7 +57,7 @@ RCL 48
 X<Y?
 STO 41
 RTN
-LBL 04                  ; 04 an inner lit part [0, b] that does not reach the edge: kept in R46, ended one row before the outline (disjoint runs: the sum is their union) (called 1 time)
+LBL 04                  ; 04 an inner filled part [0, b] that does not reach the edge: kept in R46, ended one row before the outline (disjoint runs: the sum is their union) (called 1 time)
 RCL 41
 1
 -
@@ -68,7 +68,7 @@ STO 42
 99
 STO 48
 RTN
-LBL 02                  ; 02 the column R48 drawn: two AGRAPH words, the upper half (row 120 up) and the lower half (row 58 up), each the sum 2^(b+1) - 2^a of its runs (the outline and the inner lit part, disjoint) (called 1 time)
+LBL 02                  ; 02 the column R48 drawn: two AGRAPH words, the upper half (row 120 up) and the lower half (row 58 up), each the sum 2^(b+1) - 2^a of its runs (the outline and the inner filled part, disjoint) (called 1 time)
 RCL 45
 1
 +
@@ -143,7 +143,7 @@ X≠0?
 XEQ 34
 -62
 STO 44
-REPEAT 01               ; the disc column by column (R48 from -62 to 62): the Moon's edge (radius 62.3), the outline run, the lit run out to the terminator from the phase, then the column drawn (02)
+REPEAT 01               ; the disc column by column (R48 from -62 to 62): the Moon's edge (radius 62.3), the outline run, the filled run (the shadow) out to the terminator from the phase, then the column drawn (02)
   3881.29
   RCL 44
   X↑2
@@ -751,7 +751,7 @@ LBL 50                  ; XEQ IND table: the eight phase symbols (characters 0-7
 "ѝ"                     ; the firmware's glyph: the phase first quarter (U+045D, black = the shadow)
 RCL 35                  ; the base line of the text (R35)
 4
--                       ; ATEXT wants the bottom of the box: 4 rows below the base line
+-                       ; ATEXT takes the bottom of the box: 4 rows below the base line
 RCL 34                  ; the column (R34)
 ATEXT Z                 ; written in the standardFont (GRFNT 21); X = the next column
 3                       ; and the room of the AGRAPH symbol it replaces, so the text after it stays in place
@@ -859,7 +859,7 @@ REPEAT 04               ; the four phases after now in turn (R13 = 0-3): its kin
   X≥Y?
 UNTIL 04
 RTN
-LBL "MOON47"            ; MOON47 - the Moon phase from the clock: disc, % lit, age, HP, SD, the next four phases (UT); +/- north / south, any other key ends
+LBL "MOON47"            ; MOON47 - the Moon phase from the clock: disc, % lit, age, HP, SD, the next four phases (UT); 0 north / south, +/- UT or LT, any other key ends
 LocR 09
 STOS R.00
 RCL L
@@ -892,10 +892,10 @@ XEQ 24
 GRFNT
 DROP
 XEQ 31
-REPEAT 05               ; the key loop: the page drawn (18), then a key; +/- turns the view (north / south) and draws it again, any other key ends
+REPEAT 05               ; the key iteration: the page drawn (18), then a key; 0 turns the view (north / south), +/- the times in UT or LT, and the page is drawn again; any other key ends
   CLLCD
   XEQ 18
-  DO 02                 ; the key wait: PAUSE 50 shows the page, KEY? 43 reads the key
+  DO 02                 ; the key wait: PAUSE 50 shows the page, KEY? 43 takes the key
     PAUSE 50
     KEY? 43
   WHILE 02
@@ -1345,7 +1345,7 @@ LBL 48                  ; 0 new Moon
 "ћ"                     ; the firmware's glyph: the phase new Moon (U+045B, black = the shadow)
 RCL 35                  ; the base line of the text (R35)
 4
--                       ; ATEXT wants the bottom of the box: 4 rows below the base line
+-                       ; ATEXT takes the bottom of the box: 4 rows below the base line
 RCL 34                  ; the column (R34)
 ATEXT Z                 ; written in the standardFont (GRFNT 21); X = the next column
 3                       ; and the room of the AGRAPH symbol it replaces, so the text after it stays in place
@@ -1356,7 +1356,7 @@ LBL 55                  ; 7 waning crescent
 "Ѣ"                     ; the firmware's glyph: the phase waning crescent (U+0462, black = the shadow)
 RCL 35                  ; the base line of the text (R35)
 4
--                       ; ATEXT wants the bottom of the box: 4 rows below the base line
+-                       ; ATEXT takes the bottom of the box: 4 rows below the base line
 RCL 34                  ; the column (R34)
 ATEXT Z                 ; written in the standardFont (GRFNT 21); X = the next column
 3                       ; and the room of the AGRAPH symbol it replaces, so the text after it stays in place
@@ -1367,7 +1367,7 @@ LBL 52                  ; 4 full Moon
 "џ"                     ; the firmware's glyph: the phase full Moon (U+045F, black = the shadow)
 RCL 35                  ; the base line of the text (R35)
 4
--                       ; ATEXT wants the bottom of the box: 4 rows below the base line
+-                       ; ATEXT takes the bottom of the box: 4 rows below the base line
 RCL 34                  ; the column (R34)
 ATEXT Z                 ; written in the standardFont (GRFNT 21); X = the next column
 3                       ; and the room of the AGRAPH symbol it replaces, so the text after it stays in place
@@ -1378,7 +1378,7 @@ LBL 54                  ; 6 last quarter
 "ѡ"                     ; the firmware's glyph: the phase last quarter (U+0461, black = the shadow)
 RCL 35                  ; the base line of the text (R35)
 4
--                       ; ATEXT wants the bottom of the box: 4 rows below the base line
+-                       ; ATEXT takes the bottom of the box: 4 rows below the base line
 RCL 34                  ; the column (R34)
 ATEXT Z                 ; written in the standardFont (GRFNT 21); X = the next column
 3                       ; and the room of the AGRAPH symbol it replaces, so the text after it stays in place
@@ -1389,7 +1389,7 @@ LBL 51                  ; 3 waxing gibbous
 "ў"                     ; the firmware's glyph: the phase waxing gibbous (U+045E, black = the shadow)
 RCL 35                  ; the base line of the text (R35)
 4
--                       ; ATEXT wants the bottom of the box: 4 rows below the base line
+-                       ; ATEXT takes the bottom of the box: 4 rows below the base line
 RCL 34                  ; the column (R34)
 ATEXT Z                 ; written in the standardFont (GRFNT 21); X = the next column
 3                       ; and the room of the AGRAPH symbol it replaces, so the text after it stays in place
@@ -1400,7 +1400,7 @@ LBL 53                  ; 5 waning gibbous
 "Ѡ"                     ; the firmware's glyph: the phase waning gibbous (U+0460, black = the shadow)
 RCL 35                  ; the base line of the text (R35)
 4
--                       ; ATEXT wants the bottom of the box: 4 rows below the base line
+-                       ; ATEXT takes the bottom of the box: 4 rows below the base line
 RCL 34                  ; the column (R34)
 ATEXT Z                 ; written in the standardFont (GRFNT 21); X = the next column
 3                       ; and the room of the AGRAPH symbol it replaces, so the text after it stays in place
@@ -1411,7 +1411,7 @@ LBL 49                  ; 1 waxing crescent
 "ќ"                     ; the firmware's glyph: the phase waxing crescent (U+045C, black = the shadow)
 RCL 35                  ; the base line of the text (R35)
 4
--                       ; ATEXT wants the bottom of the box: 4 rows below the base line
+-                       ; ATEXT takes the bottom of the box: 4 rows below the base line
 RCL 34                  ; the column (R34)
 ATEXT Z                 ; written in the standardFont (GRFNT 21); X = the next column
 3                       ; and the room of the AGRAPH symbol it replaces, so the text after it stays in place

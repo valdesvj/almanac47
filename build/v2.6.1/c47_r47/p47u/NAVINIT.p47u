@@ -5,7 +5,7 @@
 @ Tested:  C47 firmware (PC simulator) and a DM42n: ends with MATRICES READY: FAST 2026-2030; its series against
 @          JPL DE421 (tests/test_ephem.py): Sun 0.016', planets 0.082', Moon 0.105' at most, 2026-2030
 @ Input:   none (run by INST47, which deletes it after)
-@ Output:  the matrices ALMA47 reads (Sun, Moon, planets, nutation, the star catalogue ST, the cache ALMC)
+@ Output:  the matrices ALMA47 uses (Sun, Moon, planets, nutation, the star catalogue ST, the cache ALMC)
 @ Output:  and the message MATRICES READY: FAST 2026-2030
 @
 @ ---- What it is ----
@@ -30,7 +30,7 @@
 @   VL VB VR     04  the Earth for the Sun (L B R); EEL EEB EER the same for the planets
 @   VNL ... SAR  04  Venus, Mars, Jupiter, Saturn (L B R)
 @ Each series row: [A (power 0), A (power 1), A (power 2), B, C]: A tau^n cos(B + C tau), 1E-8 rad or au, tau in
-@ Julian millennia (TT) from J2000; VL's first row holds the period (its first and its end JD).
+@ Julian millennia (TT) from J2000; VL's first row contains the period (its first and its end JD).
 @
 LBL "NAVINIT"           ; NAVINIT - builds the matrices of ALMA47 (FAST), then the cache ALMC and the message
 XEQ 01

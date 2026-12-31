@@ -39,6 +39,7 @@ import build_disk47 as B                                                      # 
 import c47struct as C                                                         # noqa: E402
 import fwglyphs47 as FW                                                        # noqa: E402
 import heads_v260 as H                                                        # noqa: E402
+import words47 as W                                                           # noqa: E402
 sys.path.insert(0, os.path.join(HERE, 'almanac'))
 import cubic47                                                                # noqa: E402
 import json                                                                   # noqa: E402
@@ -275,7 +276,12 @@ def p47u():
     """v2.5.0's C47 ALMA47.p47u with the KEYC steps, its header and comments for v2.6.0"""
     src = open(os.path.join(PREV, 'c47', 'p47u', 'ALMA47.p47u'), encoding='utf-8').read()
     L = FW.alma47(cubic(one(src.rstrip('\n').split('\n'), comments=True), comments=True))
-    L = H.head(FW.notes(L, 40), H.ALMA47)          # the v2.6.0 header, comments on the glyph bodies
+    L = H.head(FW.notes(L, 40), H.ALMA47)
+    k = L.index(next(l for l in L if l.startswith('LBL "ALMA47"')))
+    for j, note in enumerate(('your stack and LASTx kept: 9 local registers, R.00-R.07 the stack (STOS), R.08 LASTx',
+                              None, None, 'given back by RCLS R.00 and R.08 at the end')):
+        if note and ' ;' not in L[k + 1 + j]:
+            L[k + 1 + j] = L[k + 1 + j].ljust(24) + '; ' + note          # the v2.6.0 header, comments on the glyph bodies
     d = [i for i, l in enumerate(L) if l.startswith('LBL "DEL47"')]
     assert len(d) == 1, 'p47u: no DEL47'
     return L[:d[0]] + B.commented(B.del47_check(B.FOLDER + '/'))
@@ -501,10 +507,26 @@ def zips():
         print('  %s: %d files' % (os.path.relpath(z_, ROOT), len(entries)))
 
 
+def words():
+    """the p47u files without the words res/PROGRAMS refuses (tools/words47.py): comments and headers only"""
+    d = os.path.join(ONE, 'p47u')
+    for n in sorted(os.listdir(d)):
+        f = os.path.join(d, n)
+        L = lines(f)
+        C = W.clean(L)
+        assert B.strip_p47u(C) == B.strip_p47u(L), '%s: words47 changed a step' % n
+        left = W.check(C)
+        if left:
+            raise SystemExit('%s: refused words left (add them to tools/words47.py PHRASES):\n%s'
+                             % (n, '\n'.join('  %d: %s   %s' % (k, w, l.strip()[:110]) for k, w, l in left)))
+        write(f, C)
+
+
 def main():
     if not os.path.isdir(PREV):
         raise SystemExit('no %s: python3 tools/build_release_v250.py first' % os.path.relpath(PREV, ROOT))
     c47_r47()
+    words()
     others()
     if not os.path.exists(V.MANUAL) or not os.path.exists(V.MANUAL_F42) or not os.path.exists(os.path.join(ROOT, NOTES)):
         print('  no zips: the manuals (tools/generators/build_manual.py, build_port_manuals.py) and %s first' % NOTES)
