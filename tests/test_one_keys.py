@@ -3,11 +3,11 @@
 
   1. the listing is v2.5.0's C47 ALMA47 with XEQ "N08" after its three key reads and KEYC at the end of WPLS, and the
      cubic tables (build_release_v260.py cubic(), tests/test_one_cubic.py), nothing else; the p47u is the listing
-  2. c47sim (no KTYP: the step is 11 or 12 here): with the C47 keys (11) and with the R47 keys (12, up 61, down 71)
+  2. c47sim (VERS: model C47 or R47): with the C47 keys and with the R47 keys (up 61, down 71)
      every screen pixel for pixel v2.5.0's C47 ALMA47 with the C47 keys, on the menu and on each view 1-8 (the arrows,
      +/-, + and 0), the stack and LASTx back; on the R47 XEQ (51) moves no hour
   3. the firmware (t47 --reset -e, the C47 and the R47 builds; C47T47 / R47T47 or the defaults below): KEYC with the
-     real KTYP turns each key code as it should, the stack (8 levels) kept
+     real VERS turns each key code as it should, the stack (8 levels) kept (a firmware from 20 Dec 2026 on)
 
   python3 tools/build_release_v260.py && python3 tests/test_one_keys.py
 """
@@ -20,8 +20,8 @@ import build_release_v260 as R                                                # 
 
 OLD = os.path.join(ROOT, 'build', 'v2.5.0', 'c47', 'PROGRAMS', 'ALMA47', 'ALMA47.txt')
 NEW = os.path.join(R.ONE, 'PROGRAMS', 'ALMA47', 'ALMA47.txt')
-T47 = {'C47': os.environ.get('C47T47', os.path.expanduser('~/opt/c43-fix-woy/t47')),
-       'R47': os.environ.get('R47T47', os.path.expanduser('~/opt/c43-r47sim/t47'))}
+T47 = {'C47': os.environ.get('C47T47', os.path.expanduser('~/opt/c43-vers/t47c47')),     # master 517756dfa: VERS in programs
+       'R47': os.environ.get('R47T47', os.path.expanduser('~/opt/c43-vers/t47r47'))}
 C47K = dict(V.K)
 R47K = dict(V.K, up=61, down=71)
 bad = 0
@@ -33,10 +33,10 @@ def ok(cond, what):
     print('  %s  %s' % ('ok  ' if cond else 'FAIL', what))
 
 
-def nav(L, ktyp=None):
-    """the release listing (LBL "ALMA47") as the simulator's NAV; ktyp: the KTYP step as that number"""
+def nav(L, model=None):
+    """the release listing (LBL "ALMA47") as the simulator's NAV; model: VERS gives 'C47 ...' or 'R47 ...'"""
     L = ['LBL "NAV"'] + L[1:]
-    return [str(ktyp) if ktyp and s == 'KTYP R.08' else s for s in L]
+    return ['"%s 00.109.06.00a0 SHA 517756df"' % model if model and s == 'VERS' else s for s in L]
 
 
 def run(L, keys, init, inp, tz=None):
@@ -88,7 +88,7 @@ def firmware():
                     continue
                 got[k] = int(line.split()[0][4:])
                 stack &= line.split('S=')[1].split() == ['1', '2', '3', '4', '5', '6', '7', '8']
-            ok(got == cases[model] and stack, '%s firmware, real KTYP: KEYC %s, the stack kept %s'
+            ok(got == cases[model] and stack, '%s firmware, real VERS: KEYC %s, the stack kept %s'
                % (model, ' '.join('%d->%d' % kv for kv in sorted(got.items())), '' if stack else '(NOT)'))
 
 
@@ -112,11 +112,11 @@ def main():
         for seq, what in seqs:
             ck = [C47K[k] if k in C47K else k for k in seq]
             a, ca = run(Cn, ck, init, inp, tz)
-            for model, typ, K in (('C47', 11, C47K), ('R47', 12, R47K)):
+            for model, typ, K in (('C47', 'C47', C47K), ('R47', 'R47', R47K)):
                 b, cb = run(nav(O, typ), [K[k] if k in K else k for k in seq], init, inp, tz)
                 ok(a == b and len(a) > 1 and cb.s == ca.s and cb.lastx == ca.lastx,
                    '%s %s %s: %s keys, %s, %d screens pixel for pixel v2.5.0' % (init, dt, la, model, what, len(b)))
-        On = nav(O, 12)
+        On = nav(O, 'R47')
         a, _ = run(On, [C47K[1], C47K['+'], C47K[0]], init, inp, tz)
         b, _ = run(On, [51, C47K[1], C47K['+'], C47K[0]], init, inp, tz)
         ok(a[-2] == b[-2], '%s %s: R47 keys, XEQ (51) then ALMANAC: the same hour' % (init, dt))

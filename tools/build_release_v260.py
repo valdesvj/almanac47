@@ -7,9 +7,10 @@ KEY? gives a key's place, not its function, and the R47 has its arrows one row l
     up arrow     51    61          (51 on the R47: XEQ)
     down arrow   61    71          (71 on the C47: the shift key)
 
-No command returns the model, but KTYP does: key code 71 is the shift key on a C47 (type 11) and the down arrow on
-an R47 (type 12), whatever the layout (a C47 firmware with KTYP offers only the C47 and DM42 layouts: the R47 ones
-were taken out of it in Nov 2025, c43 738c321f1).
+VERS gives the model: in a program (firmware master 271a9310b, 20 Dec 2026, issue 689) it puts in X the text
+"C47 <release> SHA <commit>" or "R47 <release> SHA <commit>" (MODELTEXT, set when the firmware is built). KEYC
+looks for "R47" in it with aPOS: 0 at the start on an R47, -1 on a C47. (Before VERS: KTYP of key code 71, the shift
+key on a C47, type 11, the down arrow on an R47, type 12. VERS needs a firmware from 20 Dec 2026 on.)
 
 One routine does it, KEYC (global label "N08", at the end of the program WPLS, N63): called right after each of the
 three key reads (ALMA47's menu, HORZ N04, WPLS N63), on an R47 it takes 10 off the key in R17 when it is 51, 61 or
@@ -53,11 +54,11 @@ KEYC = [('RTN', 'WPLS never comes here (its loop is left by RTN)'),
         ('LBL "N08"', 'KEYC - R17 the key just read: on an R47 its arrows (one row lower) get the C47 codes'),
         ('LocR 09', 'the model in local registers: nothing stored after the RTN'),
         ('STOS R.00', 'the stack kept (8 levels, R.00-R.07)'),
-        ('71', 'key code 71: the shift key on a C47, the down arrow on an R47'),
+        ('VERS', 'the model: "C47 ..." or "R47 ..." (the release and the commit after it)'),
         ('STO R.08', None),
-        ('KTYP R.08', 'its key type: 11 on a C47, 12 on an R47 (no command gives the model; this does)'),
-        ('12', None),
-        ('X=Y?', None),
+        ('"R47"', None),
+        ('αPOS R.08', 'where "R47" is in it: 0 on an R47 (the first characters), -1 on a C47'),
+        ('X=0?', None),
         ('IF 02', 'an R47: its keys 51 (XEQ), 61 (up), 71 (down) are 10 less: 41 (no key ALMA47 reads), 51, 61'),
         ('  RCL 17', None),
         ('  61', None),
@@ -236,19 +237,19 @@ def one(L, comments=False):
 
 
 def p47u():
-    """v2.5.0's C47 ALMA47.p47u with the KTYP steps, its header and comments for v2.6.0"""
+    """v2.5.0's C47 ALMA47.p47u with the KEYC steps, its header and comments for v2.6.0"""
     src = open(os.path.join(PREV, 'c47', 'p47u', 'ALMA47.p47u'), encoding='utf-8').read()
     src = replace(src, (
         ('@ Version: 2.5.0', '@ Version: 2.6.0'),
         ('@ Tested:  C47 firmware (PC simulator): installed by INST47',
-         '@ Tested:  one file for the C47 and the R47: KTYP gives the arrow codes (tests/test_one_keys.py)\n'
+         '@ Tested:  one file for the C47 and the R47: VERS gives the model, the arrow codes (tests/test_one_keys.py)\n'
          '@ Tested:  the cubic tables of CLD against the series, the switch of year, C47 firmware (tests/test_one_cubic.py)\n'
          '@ Tested:  C47 firmware (PC simulator): installed by INST47'),
         ('@ The other keys as v2.2.0: + menu, up / down arrow one hour, 9 SNAP, 0 on the menu ends.',
          '@ The other keys as v2.2.0: + menu, up / down arrow one hour, 9 SNAP, 0 on the menu ends.\n'
          '@ The arrows are where each keyboard has them: KEY? gives the key\'s place, and the R47 has its arrows one row\n'
-         '@ lower (up 61, down 71) than the C47 (51, 61). At the start KTYP of key code 71 (the shift key on a C47, the\n'
-         '@ down arrow on an R47) in KEYC ("N08") turns the R47 arrows into the C47 codes: one file for both.'),
+         '@ lower (up 61, down 71) than the C47 (51, 61). After each key read KEYC ("N08") asks VERS for the model\n'
+         '@ ("R47 ..." on an R47) and turns the R47 arrows into the C47 codes: one file for both.'),
         ), 'p47u')
     L = cubic(one(src.rstrip('\n').split('\n'), comments=True), comments=True)
     d = [i for i, l in enumerate(L) if l.startswith('LBL "DEL47"')]
@@ -276,7 +277,7 @@ def title(v, what='(C47 / R47; the DM42n with the C47 firmware)'):
 
 
 WHATSNEW = ('WHAT IS NEW IN v2.6.0 "One File": one ALMA47 for the C47 and the R47. At its start it finds the\n'
-            '  keyboard with KTYP and reads the up / down arrows where that keyboard has them (C47: 51 / 61, R47:\n'
+            '  model with VERS and reads the up / down arrows where that keyboard has them (C47: 51 / 61, R47:\n'
             '  61 / 71). The same screens and results as v2.5.0; no R47 zip any more.\n\n'
             'WHAT WAS NEW IN v2.5.0 "Clean Exit":')
 
@@ -331,7 +332,7 @@ def labels():
     lab[0], lab[1] = head, '=' * len(head)
     i = [k for k, l in enumerate(lab) if l.startswith('N63      WPLS')]
     assert len(i) == 1, 'ALMA47_LABELS: no N63 line'
-    lab.insert(i[0] + 1, 'N08      KEYC    (in WPLS) after each key read: the R47 arrows get the C47 codes (KTYP), the stack kept')
+    lab.insert(i[0] + 1, 'N08      KEYC    (in WPLS) after each key read: the R47 arrows get the C47 codes (VERS), the stack kept')
     i = [k for k, l in enumerate(lab) if l.startswith('N49      TGET')]
     assert len(i) == 1, 'ALMA47_LABELS: no N49 line'
     lab[i[0]] = ('N49      TGET    almanac tables: the cubic tables of CLD (Sun, planets, Aries), the Chebyshev tables of TBL; '

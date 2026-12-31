@@ -105,7 +105,7 @@ CUBIC TABLES (status C): copy ALC2027.d47 (one file a year) and NAVSER.d47 into 
           series), the Moon from its series; C at the end of the header. Another year loads its file
           by itself; with no file NAVSER.d47 brings the series back.
 WHAT IS NEW IN v2.6.0 "One File": one ALMA47 for the C47 and the R47. At its start it finds the
-  keyboard with KTYP and reads the up / down arrows where that keyboard has them (C47: 51 / 61, R47:
+  model with VERS and reads the up / down arrows where that keyboard has them (C47: 51 / 61, R47:
   61 / 71). The same screens and results as v2.5.0; no R47 zip any more.
 
 WHAT WAS NEW IN v2.5.0 "Clean Exit": installed and removed by programs. INST47 builds the

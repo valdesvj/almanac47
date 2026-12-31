@@ -11,7 +11,7 @@ from the tables (flag 14), the status letter C.
      view 1 ALMANAC before and after CLD: the same screens but the status letter, S then C (top right, 8 x 12 dots)
   3. the switch: 2028 loads ALC2028.d47 by itself (CAUT), 2029 (no file) the series from NAVSER.d47, back to 2027;
      no NAVSER: a STOP with "NO NAVSER"; CLD of a missing file: "NO FILE", flag 13 clear, the series kept
-  4. the firmware (t47, C47T47 or ~/opt/c43-orig/t47): ALMA47.p47, NAVINIT, SETUP, CLD "ALC2027", N15 and N28 as in c47sim
+  4. the firmware (t47, C47T47 or ~/opt/c43-vers/t47c47): ALMA47.p47, NAVINIT, SETUP, CLD "ALC2027", N15 and N28 as in c47sim
 
     python3 tools/build_release_v260.py && python3 tests/test_one_cubic.py [n]   (n times of 2027, default 12)
 """
@@ -25,7 +25,7 @@ import test_navopt as T                                               # noqa: E4
 
 NEW = os.path.join(ROOT, 'build', 'v2.6.0', 'c47_r47', 'PROGRAMS', 'ALMA47')
 OLD = os.path.join(ROOT, 'build', 'v2.5.0', 'c47', 'PROGRAMS', 'ALMA47', 'ALMA47.txt')
-T47 = os.environ.get('C47T47', os.path.expanduser('~/opt/c43-orig/t47'))
+T47 = os.environ.get('C47T47', os.path.expanduser('~/opt/c43-vers/t47c47'))
 SER = navser47.SERIES
 FAILS = []
 
@@ -186,7 +186,6 @@ def switch(c, data):
 def screens(N, data):
     print('== 2b. view 1 ALMANAC: the status letter C')
     L = ['LBL "NAV"'] + N[1:]
-    L = ['11' if x == 'KTYP R.08' else x for x in L]
 
     def view(cld):
         c = load(L, data)
@@ -225,6 +224,8 @@ def firmware(data):
     w = tempfile.mkdtemp(prefix='t47')
     os.makedirs(os.path.join(w, 'PROGRAMS'))
     os.makedirs(os.path.join(w, 'DATA'))
+    if os.path.isdir(os.path.join(os.path.dirname(T47), 'res')):              # the build's res (css, fonts), as test_one_keys
+        os.symlink(os.path.join(os.path.dirname(T47), 'res'), os.path.join(w, 'res'))
     for n in ('ALMA47', 'NAVINIT'):
         shutil.copy(os.path.join(NEW, n + '.p47'), os.path.join(w, 'PROGRAMS'))
     f = os.path.join(w, 'SETUP.txt')

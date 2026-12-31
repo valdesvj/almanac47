@@ -553,6 +553,10 @@ class Calc:
                 # the firmware (fnAlphaPos): X (the text searched for) stays, the stack is lifted and X = its
                 # position in the register (from 0), -1 when it is not there
                 self.lastx = self.s[0]; self.push(D(str(self.rget(self.regkey(arg))).find(str(self.s[0])))); continue
+            if op == 'VERS':
+                # the firmware (fnVersion, master 271a9310b): in a program the stack is lifted and X = the text
+                # MODELTEXT VERSION1 " SHA " VERSION_SHORT; self.model: 'C47' (default) or 'R47'
+                self.push('%s 00.109.06.00a0 SHA 517756df' % getattr(self, 'model', 'C47')); continue
             if op == 'REM': continue
             if op == 'GRFNT' and not arg: self.grfnt = int(self.s[0]); continue   # font of ATEXT from X (10 tiny, 20 21 standard, 30 31 numeric); X stays
             if op == 'SNAP': self.snaps = getattr(self, 'snaps', []) + [list(self.pix)]; continue   # a picture of the screen

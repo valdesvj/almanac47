@@ -3,7 +3,7 @@
 @ Version: 2.6.0
 @ Needs:   for DEL47, READP in a program (C47 / R47 firmware of 29 Nov 2026 or later); rejig cannot write READP yet: load PROGRAMS/ALMA47/ALMA47.p47
 @ Source:  https://github.com/valdesvj/almanac47
-@ Tested:  one file for the C47 and the R47: KTYP gives the arrow codes (tests/test_one_keys.py)
+@ Tested:  one file for the C47 and the R47: VERS gives the model, the arrow codes (tests/test_one_keys.py)
 @ Tested:  the cubic tables of CLD against the series, the switch of year, C47 firmware (tests/test_one_cubic.py)
 @ Tested:  C47 firmware (PC simulator): installed by INST47, every page, removed by DEL47 (tests/test_disk47.py)
 @ Tested:  C47 simulator (python/c47sim.py): every view pixel for pixel v2.2.0 but the new header, the stack and LASTx
@@ -73,8 +73,8 @@
 @     the position on the right (no DR); the menu's position moved the same way.
 @ The other keys as v2.2.0: + menu, up / down arrow one hour, 9 SNAP, 0 on the menu ends.
 @ The arrows are where each keyboard has them: KEY? gives the key's place, and the R47 has its arrows one row
-@ lower (up 61, down 71) than the C47 (51, 61). At the start KTYP of key code 71 (the shift key on a C47, the
-@ down arrow on an R47) in KEYC ("N08") turns the R47 arrows into the C47 codes: one file for both.
+@ lower (up 61, down 71) than the C47 (51, 61). After each key read KEYC ("N08") asks VERS for the model
+@ ("R47 ..." on an R47) and turns the R47 arrows into the C47 codes: one file for both.
 @ DOES NOT REPLACE THE NAUTICAL ALMANAC.
 @
 LBL "ALMA47"                            ; ALMA47 - graphic menu (KEY?): asks DATE UTC LAT LON, keys 1-6 a view, 9 SNAP, arrows one hour, 0 ends; on ALMANAC / SPLIT a key 1-8 ends with that body (Z text, Y Zn, X Hc); your stack, LASTx and R00-R06 R99 kept (R-CLR 7.92); the only named program
@@ -8655,11 +8655,11 @@ RTN                                     ; WPLS never comes here (its loop is lef
 LBL "N08"                               ; KEYC - R17 the key just read: on an R47 its arrows (one row lower) get the C47 codes
 LocR 09                                 ; the model in local registers: nothing stored after the RTN
 STOS R.00                               ; the stack kept (8 levels, R.00-R.07)
-71                                      ; key code 71: the shift key on a C47, the down arrow on an R47
+VERS                                    ; the model: "C47 ..." or "R47 ..." (the release and the commit after it)
 STO R.08
-KTYP R.08                               ; its key type: 11 on a C47, 12 on an R47 (no command gives the model; this does)
-12
-X=Y?
+"R47"
+αPOS R.08                               ; where "R47" is in it: 0 on an R47 (the first characters), -1 on a C47
+X=0?
 IF 02                                   ; an R47: its keys 51 (XEQ), 61 (up), 71 (down) are 10 less: 41 (no key ALMA47 reads), 51, 61
   RCL 17
   61

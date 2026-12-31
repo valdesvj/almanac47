@@ -93,7 +93,7 @@ N98      CALL    ALLSKY: a star without values (-98, -99) -> all 58 at once with
 N48      SNMU    star name from its number
 N46      PHA2    Moon phase after SUNA: illumination % and age in days (the new-moon search: one REPEAT, a second pass when the age is negative)
 N63      WPLS    every view holds its screen here (KEY?): + back to the menu, up / down arrow one hour later / earlier
-N08      KEYC    (in WPLS) after each key read: the R47 arrows get the C47 codes (KTYP), the stack kept
+N08      KEYC    (in WPLS) after each key read: the R47 arrows get the C47 codes (VERS), the stack kept
 N02      PKNW    keys 1-8 (programs_struct/next): an empty list of the table rows (matrix KB: ALMC row, Hc, Zn) before ALMANAC or SPLIT is drawn
 N03      PKRC    keys 1-8 (next): X = Hc, Y = Zn of the table row just drawn, KR its ALMC row -> the next row of KB
 N05      PKEY    keys 1-8 (next): X = key code -> X = 1-8 (and KD) for a key 1-8 of a row of the table, else 0
