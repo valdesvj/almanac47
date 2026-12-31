@@ -37,7 +37,16 @@ S += [P('Almanac 47 v%s' % VERSION, title),
       '<b>One folder.</b> Everything is in the folder ALMA47: copy it into PROGRAMS on the calculator\'s disk, load '
       'PROGRAMS/ALMA47/INST47 and XEQ "INST47" (section 2). If the folder is not in PROGRAMS, INST47 and DEL47 say '
       '<b>NO PROGRAMS/ALMA47 FOLDER</b> and change nothing.',
-      'The screens and results are those of v2.5.0.',
+      '<b>Cubic almanac tables, by themselves.</b> The folder DATA of the zip holds one file a year, ALC2026.d47 … '
+      'ALC2030.d47: the Sun, Venus, Mars, Jupiter, Saturn and GHA Aries at equal steps. Copy them into DATA on the '
+      'calculator and ALMA47 loads the file of the date\'s year itself (a <b>C</b> at the end of the header); without '
+      'the file it uses the series of NAVINIT (<b>S</b>), as before. Nothing to type (section 2b).',
+      '<b>NAVINIT FAST only.</b> INST47 installs the fitted series of 2026–2030; NAVINIT FULL (2000–2050) and INST47F '
+      'are gone. <b>tools/update47.py</b> in the repository makes the next five years (section 2c).',
+      '<b>The firmware\'s own symbols.</b> The planets, the stars, the Moon and its phases are characters of the C47 '
+      'font now (written with ATEXT, no more AGRAPH bitmaps), in ALMA47 and in MOON47. In the phases black is the '
+      'shadow, as in the firmware.',
+      'Otherwise the screens and results are those of v2.5.0.',
       '<b>From v2.5.0 "Clean Exit":</b> INST47 installs ALMA47 (it runs NAVINIT, deletes it, loads ALMA47 and deletes '
       'itself); XEQ "DEL47" removes every program and variable of ALMA47; ALMA47 is 27 programs with their ENDs (fast). '
       'They need a firmware where READP and DELP run in a program (master of 29 Nov 2026 or later).',
@@ -76,12 +85,13 @@ S += [P('Almanac 47 v%s' % VERSION, title),
       P('1. What to load', h2),
       prose_tbl([
           ['File', 'What it is'],
-          ['PROGRAMS/ALMA47/INST47', 'the installer, the only program you load yourself: XEQ "INST47" (FAST) or "INST47F" (FULL)'],
+          ['PROGRAMS/ALMA47/INST47', 'the installer, the only program you load yourself: XEQ "INST47"'],
           ['PROGRAMS/ALMA47/ALMA47', 'the programs that stay on the calculator: the menu and every view, and DEL47. On the '
                      'calculator only ALMA47 has a name; its routines are N01, N02 … (section 7)'],
-          ['PROGRAMS/ALMA47/NAVINIT', 'NAVINIT FAST: builds the matrices of a series fitted to 2026–2030 (smaller and faster)'],
-          ['PROGRAMS/ALMA47/NAVFULL', 'NAVINIT FULL: the full series, valid 2000–2050 (VSOP87 and Meeus, about twice the '
-                           'memory). INST47 runs one of them and deletes it'],
+          ['PROGRAMS/ALMA47/NAVINIT', 'NAVINIT FAST: builds the matrices of a series fitted to 2026–2030 (smaller and '
+                           'faster than the full VSOP87). INST47 runs it and deletes it'],
+          ['DATA/ALC2026.d47 … ALC2030.d47', 'optional: the cubic tables, one file a year (about 25 KB on the disk, 29 KB in '
+                           'memory while loaded); ALMA47 reads the file of the date\'s year itself (section 2b)'],
           ['PROGRAMS/ALMA47/UNI47', 'the uninstaller, read from the folder by XEQ "DEL47" (it takes no memory until then)'],
           ['PROGRAMS/ALMA47/MOON47', 'the Moon phase on its own, from the clock (section 8); needs nothing else: load it if you like'],
           ['ALMA47_LABELS.txt', 'the labels of ALMA47 and the routines you can call yourself'],
@@ -96,11 +106,12 @@ S += [P('Almanac 47 v%s' % VERSION, title),
       'charts); only the body symbols are drawn with AGRAPH. On the older firmware 00.109.04.00b0 use the v1.1.0 release.',
       '<b>Copy the folder:</b> connect the calculator by USB (it shows as a disk with a folder PROGRAMS) and copy the '
       'folder <b>ALMA47</b> of the zip <b>into PROGRAMS</b>. The disk must then have PROGRAMS/ALMA47/ with INST47.p47, '
-      'ALMA47.p47, NAVINIT.p47, NAVFULL.p47, UNI47.p47 and MOON47.p47. Not ALMA47 at the top of the disk, and not its '
+      'ALMA47.p47, NAVINIT.p47, UNI47.p47 and MOON47.p47. Not ALMA47 at the top of the disk, and not its '
       'files loose in PROGRAMS: INST47 and DEL47 read them from PROGRAMS/ALMA47/, and the calculator cannot make a '
-      'folder itself. Eject the disk before you unplug the cable.',
+      'folder itself. <b>Optional:</b> copy the files of the zip\'s folder <b>DATA</b> (ALC2026.d47 … ALC2030.d47) into '
+      'the folder DATA of the disk (section 2b). Eject the disk before you unplug the cable.',
       '<b>Install:</b> load PROGRAMS/ALMA47/INST47.p47 (READP in the I/O menu: open the folder ALMA47 in the list) and '
-      '<b>XEQ "INST47"</b> (<b>XEQ "INST47F"</b> for the FULL matrices). It takes a while (NAVINIT builds the matrices) '
+      '<b>XEQ "INST47"</b>. It takes a while (NAVINIT builds the matrices) '
       'and ends with ALMA47 READY: XEQ ALMA47; INST47 and NAVINIT are deleted, the matrices stay. If ALMA47 is in memory '
       'already it says ALMA47 IS IN: XEQ DEL47 and loads nothing. If it finds no file in PROGRAMS/ALMA47/ it says NO '
       'PROGRAMS/ALMA47 FOLDER and loads nothing: copy the folder and try again.',
@@ -116,7 +127,52 @@ S += [P('Almanac 47 v%s' % VERSION, title),
       'Do not use CLPALL: it deletes every program, yours too; DEL47 deletes only ALMA47.',
       'ALMA47 asks DATE in the calculator\'s date format (CLK menu: YYYY-MM-DD, DD.MM.YYYY or MM/DD/YYYY) and reads it '
       'with the C47\'s own date functions; the prompt shows which.',
-      'What changed inside is in OPTIMIZATIONS.md (in the zip, docs/ in the repository).'])
+      'What changed inside is in OPTIMIZATIONS.md (in the zip, docs/ in the repository).',
+      '<b>Memory</b> (C47 / R47 / DM42n, 256 KB): after INST47 about 143 KB are free; a cubic table file takes 29 KB '
+      'while ALMA47 uses it (one year at a time). NAVINIT FAST and its matrices: 28.5 KB while it runs, 55 KB of '
+      'matrices after.'])
+S += [P('2b. The cubic almanac tables (status C)', h2)] + B([
+      '<b>What they are.</b> The printed Nautical Almanac lists each body every hour; you interpolate between two lines. '
+      'The files ALCyyyy.d47 do the same on the calculator, with fewer lines and a better interpolation: one value '
+      'every 4 days for the Sun and Mars, every 2 days for Venus, every 8 days for Jupiter and Saturn, and ALMA47 '
+      'fits a <b>cubic</b> (the Lagrange polynomial through the 4 nearest values) at the time asked. For the Sun the '
+      'file holds the Earth\'s heliocentric L, B, R too, so SUNA computes the Sun as with the series. GHA Aries is the '
+      'sidereal-time formula plus the nutation from the file.',
+      '<b>Why cubic.</b> The error of a cubic falls with the 4th power of the step: half the step, 1/16 of the error. '
+      'For the same 0.02′ a quadratic needs about 2 850 numbers a year, the cubic about 1 820. Venus needs the shorter '
+      'step near inferior conjunction, when it moves fastest (at 4 days it was 0.12′ off).',
+      '<b>Automatic.</b> At each start ALMA47 forgets the tables of the last run. The first time it needs the Sun or a '
+      'planet it looks for DATA/ALC<i>year</i>.d47 of the date: found, it loads it (IMPORTr) and the header ends in '
+      '<b>C</b>; not found, it uses the series of NAVINIT (<b>S</b>) and does not look again for that year in this run. '
+      'Another year (the date changed) loads that year\'s file. Delete the files and the next start is back on the '
+      'series: the series always stay in memory. By hand, "ALC2027" XEQ "CLD" loads a file (X "NO FILE" if there is '
+      'none).',
+      '<b>Precision.</b> Checked against JPL DE421 with the IAU 2006/2000A precession-nutation (ERFA), 2 000 random times '
+      'of 2026–2030 (tests/test_ephem.py). The Nautical Almanac prints to 0.1′:'])
+S += [prose_tbl([['Largest error (arcmin)', 'Sun', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Aries', 'Moon'],
+                 ['cubic tables (C)', '0.011', '0.058', '0.028', '0.026', '0.054', '0.003', '0.089 *'],
+                 ['NAVINIT FAST series (S)', '0.016', '0.082', '0.034', '0.022', '0.045', '0.002', '0.105'],
+                 ['tables − series', '0.004', '0.008', '0.014', '0.027', '0.013', '0.001', '0']],
+                [52 * mm, 18 * mm, 18 * mm, 18 * mm, 18 * mm, 18 * mm, 18 * mm, 20 * mm]),
+      P('* the Moon always from its series (below). GHA and declination; the tables are within 0.03′ of the series '
+        'they come from, both well inside 0.1′.', small)] + B([
+      '<b>Why the Moon has no table.</b> The Moon moves 13° a day, and its motion changes fast: for 0.02′ a cubic needs '
+      'a value every 6 hours, 1 460 lines a year, about 70 KB in memory. Reading a matrix with RCLEL copies the whole '
+      'matrix first (the firmware\'s callByIndexedMatrix), so ALMA47 would need about twice that free, near 147 KB, '
+      'with the program, the matrices of NAVINIT and the other tables loaded: more than the 143 KB the C47 has left. '
+      'The Moon\'s series (Meeus, 25 KB) is valid at any date and already as precise.'])
+S += [P('2c. The next five years: tools/update47.py', h2)] + B([
+      'NAVINIT FAST is a fit of the full VSOP87 series to five years; outside them the screens show X in the top right '
+      'corner. The full series are valid 2000–2050, so any five years in that span can be fitted again. In the '
+      'repository (github.com/valdesvj/almanac47), with Python 3 and numpy:',
+      '<b>python3 tools/update47.py 2031</b> writes build/update47/2031-2035/: PROGRAMS/ALMA47/NAVINIT.p47 (NAVINIT '
+      'FAST 2031–2035), DATA/ALC2031.d47 … ALC2035.d47 and a README. <b>python3 tools/update47.py 2031 3</b> for three '
+      'years.',
+      'Install it: copy NAVINIT.p47 over the old one in PROGRAMS/ALMA47/ and the new ALC files into DATA, then '
+      '<b>XEQ "DEL47"</b>, load PROGRAMS/ALMA47/INST47.p47 and <b>XEQ "INST47"</b>. ALMA47 itself does not change.',
+      'Check it before you sail with it: FAST_JSON=build/update47/2031-2035/fast_series.json '
+      'CUBIC_DIR=build/update47/2031-2035/DATA python3 tests/test_ephem.py compares the new series and tables with JPL '
+      'DE421 (2031–2035: Sun 0.019′, Venus 0.047′, Mars 0.071′, Moon 0.12′ at most; all within the limits).'])
 S += [P('3. Starting ALMA47', h2),
       P('XEQ "ALMA47" asks five numbers, once, with INPUT (R/S keeps the value shown). Your stack is saved first; at each '
         'prompt the stack is clear and Y shows only the format of that input: TZ HOURS  W -, DATE YYYY.MMDD (DATE DD.MMYYYY or '
@@ -223,11 +279,12 @@ S += [P('6. Speed and memory', h2)] + B([
       '— <b>calculation:</b> Hc and Zn with four trigonometric functions, the equator of the charts a whole column at a '
       'time (M.GETM / M.PUTM), the star order as a matrix (SBR), whole numbers into text with one αIP.',
       'ALMA47 is 27.2 KB (8 734 steps; v2.1.0\'s NAVFULL 24.2 KB): the unrolled loops and the code written in place '
-      'make it bigger, for speed. MOON47 is 4.5 KB. NAVINIT while it is loaded: FAST 28.5 KB, FULL 57.8 KB; the '
-      'matrices FAST about 55 KB, FULL about 95 KB.',
+      'make it bigger, for speed (v2.6.0 with KEYC, the cubic tables and DEL47: 29.2 KB, 9 485 steps). MOON47 is 4.6 KB. '
+      'NAVINIT FAST while it is loaded 28.5 KB, its matrices about 55 KB (v2.5.0\'s NAVINIT FULL: 57.8 KB and 95 KB).',
       '<b>Accuracy, checked in the C47 firmware itself</b> (its PC simulator) against JPL DE421 with ERFA, 20 random '
       'instants and places each for FULL (2000–2050) and FAST (2026–2030): Sun within 0.02′, Moon 0.10′, planets 0.05′, '
-      'stars 0.003′, Hc and Zn 0.08′ — the same as v2.1.0.',
+      'stars 0.003′, Hc and Zn 0.08′ — the same as v2.1.0. The cubic tables of v2.6.0 against their series in the '
+      'firmware: 0.006′ (section 2b).',
       'History: v2.0.0 was faster and smaller than v1.1 (Horner\'s method, n-vectors, the nutation as matrix products, '
       'counted loops); v2.1.0 (Supercharger) the cos and sin of each series as one complex eˣ, Hc and Zn from the '
       'body\'s direction vector. Details of every step: OPTIMIZATIONS.md.',

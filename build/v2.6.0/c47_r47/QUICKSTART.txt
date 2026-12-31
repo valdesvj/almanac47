@@ -19,14 +19,15 @@ THE FILES: one folder, ALMA47, that goes INSIDE the folder PROGRAMS of the calcu
        INST47.p47     the installer: the only program you load yourself
        ALMA47.p47     the 27 programs that stay on the calculator (the menu and every view) and DEL47
        NAVINIT.p47    NAVINIT FAST: the matrices, valid 2026-2030 (a fitted series: smaller and faster)
-       NAVFULL.p47    NAVINIT FULL: the matrices, valid 2000-2050 (VSOP87 and Meeus: about twice the memory)
        UNI47.p47      the uninstaller (read by DEL47; it takes no memory until then)
        MOON47.p47     the Moon phase on its own (needs nothing else; load it if you like)
      Not ALMA47 at the top of the disk, and not its files loose in PROGRAMS: INST47 and DEL47 read
      them from PROGRAMS/ALMA47/. The calculator cannot make a folder itself.
-  4. Eject the disk on the computer before you unplug the cable.
+  4. Optional: copy the files of the folder DATA of this zip (ALC2026.d47 ... ALC2030.d47, the cubic tables)
+     into the folder DATA of the calculator. ALMA47 uses them by itself (CUBIC TABLES below).
+  5. Eject the disk on the computer before you unplug the cable.
 The zip also holds:
-  listings/                   the same programs as text listings (INST47, ALMA47, UNI47, NAVINIT_FAST/_FULL, MOON47)
+  listings/                   the same programs as text listings (INST47, ALMA47, UNI47, NAVINIT_FAST, MOON47)
   ALMA47_LABELS.txt           the labels of ALMA47, and the routines you can call yourself
   p47u/                       the programs as sources with comments (INST47, ALMA47, UNI47, NAVINIT, MOON47);
                               the comments cost no memory. Load the .p47: rejig cannot write READP / DELP yet
@@ -37,7 +38,8 @@ stars) with its reduced NAVINIT_LITTLE and a MOON47 of its own; needs a DM42 fir
 
 1. INSTALL  Load PROGRAMS/ALMA47/INST47.p47 (I/O menu, READP: open the folder ALMA47 in the
            list of files), then
-             XEQ "INST47"    (NAVINIT FAST, 2026-2030)   or   XEQ "INST47F"   (NAVINIT FULL, 2000-2050)
+             XEQ "INST47"    (NAVINIT FAST, 2026-2030; FULL is not part of v2.6: the cubic tables
+                             are more precise, and tools/update47.py makes the next years)
            It loads NAVINIT from PROGRAMS/ALMA47/, runs it (it takes a while: it builds the matrices),
            deletes it, loads ALMA47 and deletes itself. It ends with ALMA47 READY: XEQ ALMA47.
            ALMA47 already in memory: it says ALMA47 IS IN: XEQ DEL47 and loads nothing.
@@ -97,13 +99,18 @@ REGISTERS AND STACK: ALMA47 gives you back your stack (X ... D, the 8 levels) an
   An X in the top right corner: the date is outside the matrices' period (FAST: 2026-2030).
   A body below the horizon (in practice the Sun) has its Hc shown white on black.
 
-MEMORY (program bytes, rejig): ALMA47 about 29.4 KB (with DEL47), MOON47 about 4.6 KB; NAVINIT while loaded:
-  FAST 28.5 KB, FULL 57.8 KB. The matrices: FAST about 55 KB, FULL about 95 KB; the cache ALMC about 6 KB.
+MEMORY (program bytes, rejig): ALMA47 about 29.2 KB (with DEL47), MOON47 about 4.6 KB; NAVINIT while loaded:
+  28.5 KB. The matrices about 55 KB, the cache ALMC about 6 KB, a cubic table file about 29 KB
+  (one year at a time). Free after INST47: about 143 KB of 256 KB, with a table loaded about 114 KB.
 
-CUBIC TABLES (status C): copy ALC2027.d47 (one file a year) and NAVSER.d47 into the folder DATA, then
-          "ALC2027" XEQ "CLD": the Sun and the planets come from the tables (below 0.02' from the
-          series), the Moon from its series; C at the end of the header. Another year loads its file
-          by itself; with no file NAVSER.d47 brings the series back.
+CUBIC TABLES (status C), automatic: the folder DATA of the zip holds ALC2026.d47 ... ALC2030.d47, the
+          Sun and the planets for one year each (about 25 KB). Copy them into the folder DATA of the
+          calculator: ALMA47 then loads the file of the date's year by itself (C at the end of the
+          header), else it uses the series of NAVINIT (S). Delete the files: back to the series. Both
+          are within 0.2' of JPL DE421, the Nautical Almanac's precision. The Moon always comes from
+          its series: a year of it in a table would be 70 KB, and reading it needs twice that free.
+NEW YEARS: python3 tools/update47.py 2031 in the git repository makes NAVINIT FAST 2031-2035 and the
+          table files of those years (build/update47/2031-2035/README.txt says how to install them).
 WHAT IS NEW IN v2.6.0 "One File": one ALMA47 for the C47 and the R47. At its start it finds the
   model with VERS and reads the up / down arrows where that keyboard has them (C47: 51 / 61, R47:
   61 / 71). The same screens and results as v2.5.0; no R47 zip any more.

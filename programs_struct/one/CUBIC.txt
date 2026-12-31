@@ -27,7 +27,7 @@ DO                                      ; again after CAUT loaded the file of th
   ENDIF
   RCL R.01
   XEQ 60                                ; CAUT: the file of the year of the JD
-  X<0?                                  ; no file, or tried already: X = -1, the series (CSER)
+  X<0?                                  ; no file, or tried already: X = -1, the series
   RTN
   X=0?
 WHILE
@@ -256,7 +256,7 @@ LBL 54
 INDEX "CSA"
 RTN
 LBL 60                                  ; CAUT: X = JD outside the tables: loads DATA/ALCyyyy.d47 of its year (CLD),
-LocR 02                                 ; X = 0; a year tried already or no file: X = -1 and the series (CSER)
+LocR 02                                 ; X = 0; a year tried already or no file: X = -1 (the series)
 2451544.5
 -
 365.25
@@ -285,42 +285,10 @@ IF
     RTN
   ENDIF
 ENDIF
-XEQ 61
--1
-RTN
-LBL 61                                  ; CSER: the series back from DATA/NAVSER.d47 when CLD deleted them (flag 14)
-FC? 14
-RTN
-SF 'IGN1ER'
-"NAVSER"
-IMPORTr
-FS? 'IGN1ER'
-IF
-  CF 'IGN1ER'
-  CF 14
-  RTN
-ENDIF
-"NO NAVSER"                             ; no file: the program stops (copy NAVSER.d47, or run NAVINIT again)
-STOP
+-1                                      ; no file of the year: the series of NAVINIT (always in memory)
 RTN
 LBL "CLD"                               ; CLD: X = the name of a cubic table file, "ALC2027" for DATA/ALC2027.d47
-SF 'IGN1ER'                             ; the tables in memory go first (TBL's, or an older cubic file)
-DELITM "TSU"
-SF 'IGN1ER'
-DELITM "TVE"
-SF 'IGN1ER'
-DELITM "TMA"
-SF 'IGN1ER'
-DELITM "TJU"
-SF 'IGN1ER'
-DELITM "TSA"
-SF 'IGN1ER'
-DELITM "TMO"
-SF 'IGN1ER'
-DELITM "TAR"
-SF 'IGN1ER'
-DELITM "CMO"
-0                                       ; the five names as 0: after IMPORTr each one is a matrix, or still 0
+0                                       ; the five names as 0: after IMPORTr each one is a matrix, or still 0  (no TBL tables TSU ... TAR to delete: not part of v2.2 on)
 STO "CSU"
 STO "CVE"
 STO "CMA"
@@ -357,45 +325,7 @@ IF
             SF 15
             0
             STO "CAJ"
-            DROP
-            SF 'IGN1ER'                 ; the Sun and planet series are not needed: deleted (flag 14), CSER loads
-            DELITM "VL"                 ; them again; the Moon keeps its series (ML MB MCL MCB)
-            SF 'IGN1ER'
-            DELITM "VB"
-            SF 'IGN1ER'
-            DELITM "VR"
-            SF 'IGN1ER'
-            DELITM "EEL"
-            SF 'IGN1ER'
-            DELITM "EEB"
-            SF 'IGN1ER'
-            DELITM "EER"
-            SF 'IGN1ER'
-            DELITM "VNL"
-            SF 'IGN1ER'
-            DELITM "VNB"
-            SF 'IGN1ER'
-            DELITM "VNR"
-            SF 'IGN1ER'
-            DELITM "MAL"
-            SF 'IGN1ER'
-            DELITM "MAB"
-            SF 'IGN1ER'
-            DELITM "MAR"
-            SF 'IGN1ER'
-            DELITM "JUL"
-            SF 'IGN1ER'
-            DELITM "JUB"
-            SF 'IGN1ER'
-            DELITM "JUR"
-            SF 'IGN1ER'
-            DELITM "SAL"
-            SF 'IGN1ER'
-            DELITM "SAB"
-            SF 'IGN1ER'
-            DELITM "SAR"
-            CF 'IGN1ER'
-            SF 14
+            DROP                        ; the series of NAVINIT stay: without the file they are used again
             RTN                         ; X = the name
           ENDIF
         ENDIF
@@ -414,7 +344,6 @@ DELITM "CJU"
 SF 'IGN1ER'
 DELITM "CSA"
 CF 'IGN1ER'
-XEQ 61
 DROP
 "NO FILE"
 RTN

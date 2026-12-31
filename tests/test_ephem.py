@@ -8,6 +8,11 @@ series as the RPN programs, which tests/test_parity.py shows draw the same scree
   FULL  2000-2050  VSOP87 series (NAVINIT_FULL)
   FAST  2026-2030  the fitted series (NAVINIT_FAST)
   TBL   Oct 2026 - Sep 2031  the almanac tables (build/TBL_5.txt)
+  CUBIC the cubic tables of each year (status C, DATA/ALCyyyy.d47: the files of CUBIC_DIR, default
+        build/v2.6.0/c47_r47/DATA, else made by tools/almanac/cubic47.py), read as TGET's cubic part reads them
+        (Sun, planets, GHA Aries; the Moon keeps its series)
+FAST_JSON=path checks another fit (tools/update47.py writes fast_series.json beside its files) instead of
+python/native/fast_series.json; CUBIC_DIR=dir other cubic files (each ALCyyyy.d47 in it, its year checked).
 Sun, Moon (and HP, SD), Venus, Mars, Jupiter, Saturn, GHA Aries, the 58 stars (catalogue of the calculator,
 ERFA atci13 for the reference), Hc and Zn from a random position, the Sun's rise, set, twilight and meridian
 passage (minutes), the Moon's % lit and age.
@@ -29,6 +34,40 @@ except ImportError as e:
           '--with de421 python3 tests/test_ephem.py' % e)
     sys.exit(0)
 import c47astro as A, c47data as D, c47tables
+import cubic47
+
+
+def read_d47(path):
+    """the matrices of a .d47 file of cubic47.py: {name: rows}"""
+    L = open(path, encoding='utf-8').read().split('\n')
+    assert L[0] == 'DATA_FILE_REVISION' and L[2] == 'NAMED_VARIABLES', path
+    mats, i = {}, 4
+    for _ in range(int(L[3])):
+        name, kind, (r, c) = L[i], L[i + 1], map(int, L[i + 2].split())
+        assert kind == 'Rema', path
+        mats[name] = [[float(v) for v in L[i + 3 + k].split('\t')] for k in range(r)]
+        assert all(len(row) == c for row in mats[name]), path
+        i += 3 + r
+    return mats
+
+
+class Cubic:
+    """the cubic tables of some years, as TGET's cubic part: get(j, body) -> (gha, dec), (aries, 0) or None"""
+    def __init__(self, years, folder=None):
+        self.years = {}
+        for y in years:
+            f = folder and os.path.join(folder, 'ALC%d.d47' % y)
+            if f and os.path.exists(f):
+                self.years[y] = read_d47(f)
+            else:
+                j1, j2, _ = cubic47.period(y, None)
+                self.years[y] = {n: cubic47.matrix(n, j1, j2) for n in cubic47.STEPS}
+        self.files = folder and sum(os.path.exists(os.path.join(folder, 'ALC%d.d47' % y)) for y in years)
+
+    def get(self, j, body):
+        y = 2000 + int((j - 2451544.5) / 365.25)            # the year as CAUT finds it
+        m = self.years.get(y)
+        return m and cubic47.get(m, j, body)
 
 # limits (arcmin; minutes of time for the sun times; % and hours for the Moon phase): a value over its limit fails
 LIMIT = {'pos': 0.2, 'moonpos': 0.3, 'hpsd': 0.05, 'hczn': 0.3, 'time': 1.0, 'lit': 0.5, 'age': 0.25}
@@ -178,7 +217,7 @@ def check(mode, cases, tables=None, events=0, phases=0):
             if A.dsin(d) * A.dsin(ds) + A.dcos(d) * A.dcos(ds) * A.dcos(g - gs) > A.dcos(1.0):
                 continue          # within 1 deg of the Sun: not observable; ERFA bends its light (the calculator does not)
             st.add('%s GHA' % name.upper(), wrap(pl[p][0] - g)); st.add('%s Dec' % name.upper(), (pl[p][1] - d) * 60)
-        if mode == 'TBL':
+        if mode == 'TBL' or mode.startswith('CUBIC'):
             continue                                        # the stars do not come from the tables
         for n in range(1, 59):
             g1, d1, _ = A.star(s, n)
@@ -211,10 +250,19 @@ def main():
     n = int(sys.argv[1]) if len(sys.argv) > 1 else 200
     rnd = random.Random(int(sys.argv[2]) if len(sys.argv) > 2 else 1)
     bad = check('FULL 2000-2050', instants(n, A.jd(2000, 1, 1), A.jd(2050, 12, 31), rnd), events=n // 4, phases=n // 4)
-    period = A.use_series(os.path.join(ROOT, 'python', 'native', 'fast_series.json'))
+    period = A.use_series(os.environ.get('FAST_JSON') or os.path.join(ROOT, 'python', 'native', 'fast_series.json'))
     j1, j2 = A.FAST_JD
     bad += check('FAST %s' % period, instants(n, j1, j2, rnd), events=n // 8, phases=0)
     A.use_series(None)
+    folder = os.environ.get('CUBIC_DIR') or os.path.join(ROOT, 'build', 'v2.6.0', 'c47_r47', 'DATA')
+    years = sorted(int(f[3:7]) for f in os.listdir(folder) if f[:3] == 'ALC' and f[3:7].isdigit()
+                   and f.endswith('.d47')) if os.path.isdir(folder) else []
+    years = years or list(range(2026, 2031))
+    cu = Cubic(years, folder)
+    print('cubic tables %d-%d: %s' % (years[0], years[-1], '%d files of %s' % (cu.files, os.path.relpath(folder, ROOT))
+                                      if cu.files else 'made by cubic47.py'))
+    bad += check('CUBIC %d-%d' % (years[0], years[-1]), instants(n, A.jd(years[0], 1, 1), A.jd(years[-1] + 1, 1, 1) - 1e-6, rnd),
+                 tables=cu, events=n // 8)
     tb = c47tables.Tables(os.path.join(ROOT, 'build', 'TBL_5.txt'))
     bad += check('TBL', instants(n, A.jd(2026, 10, 1), A.jd(2031, 9, 30), rnd), tables=tb, events=n // 8)
     print('%d over the limit' % bad)

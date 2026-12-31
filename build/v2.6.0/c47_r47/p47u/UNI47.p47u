@@ -56,8 +56,6 @@ STO "CJU"                               ; the variable CJU
 DELITM "CJU"
 STO "CMA"                               ; the variable CMA
 DELITM "CMA"
-STO "CMO"                               ; the variable CMO
-DELITM "CMO"
 STO "CRW"                               ; the variable CRW
 DELITM "CRW"
 STO "CSA"                               ; the variable CSA

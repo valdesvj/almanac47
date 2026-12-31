@@ -4,20 +4,16 @@
 @ Source:  https://github.com/valdesvj/almanac47
 @ Tested:  C47 firmware (PC simulator, c43 Unleash_usb): tests/test_disk47.py --release
 @ Needs:   READP and DELP in a program: the C47 / R47 firmware master of 29 Nov 2026 or later
-@ Input:   PROGRAMS/ALMA47 with ALMA47.p47, NAVINIT.p47, NAVFULL.p47 (the folder of the zip)
+@ Input:   PROGRAMS/ALMA47 with ALMA47.p47, NAVINIT.p47 (the folder of the zip)
 @ Output:  X "ALMA47 READY: XEQ ALMA47"; in memory the 27 programs of ALMA47, DEL47 and the matrices of NAVINIT
 @
-@ XEQ "INST47" (FAST) or XEQ "INST47F" (FULL). Load this program by hand (I/O, READP); it does the rest and
+@ XEQ "INST47" (NAVINIT FAST). Load this program by hand (I/O, READP); it does the rest and
 @ deletes itself. With ALMA47 already in memory it leaves X "ALMA47 IS IN: XEQ DEL47" and loads nothing.
 @ A file it cannot read (the folder ALMA47 not in PROGRAMS on the disk, or a file missing): X "NO PROGRAMS/ALMA47 FOLDER",
 @ no error. The calculator cannot make a folder: copy ALMA47 of the zip into PROGRAMS over USB.
 @
 LBL "INST47"                            ; INST47 - installs ALMA47 with NAVINIT FAST (2026-2030): the one program you load by hand
 "ALMA47/NAVINIT"                        ; the NAVINIT FAST file, PROGRAMS/ALMA47/NAVINIT.p47
-GTO 01                                  ; to the common part
-LBL "INST47F"                           ; INST47F - the same with NAVINIT FULL (2000-2050)
-"ALMA47/NAVFULL"                        ; the NAVINIT FULL file (also LBL "NAVINIT")
-LBL 01                                  ; the common part: X holds the NAVINIT file
 LBL? "ALMA47"                           ; ALMA47 in memory already?
 GTO 09                                  ; yes: refuse (nothing is loaded twice)
 LBL? "NAVINIT"                          ; a NAVINIT left in memory?
@@ -26,8 +22,8 @@ SF ‘IGN1ER’                             ; a missing file must not stop INST4
 READP                                   ; load PROGRAMS/<X>.p47 (READP in a program takes the name from X; X stays)
 FC?C ‘IGN1ER’                           ; not read (the flag is cleared by the error)?
 GTO 08                                  ; yes: say where the folder goes
-XEQ "NAVINIT"                           ; build the matrices (FAST 2026-2030 or FULL 2000-2050)
-DELP "NAVINIT"                          ; delete NAVINIT: only the matrices stay (NAVINIT FULL and ALMA47 do not fit together)
+XEQ "NAVINIT"                           ; build the matrices (NAVINIT FAST: the period in its header)
+DELP "NAVINIT"                          ; delete NAVINIT: only the matrices stay
 "ALMA47/ALMA47"                         ; the file of the 27 programs of ALMA47 and DEL47
 SF ‘IGN1ER’
 READP                                   ; load them all at once (one .p47, many ENDs)

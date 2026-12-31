@@ -106,17 +106,21 @@ def main():
         progs = B.programs(B.lines(os.path.join(B.app_dir(os.path.join(DISK, model), SUB), 'ALMA47.txt')))
         init = B.variables(B.INIT['NAVINIT'])
         alll = re.findall(r'^LBL "([^"]+)"', open(os.path.join(B.app_dir(os.path.join(DISK, model), SUB), 'ALMA47.txt'), encoding='utf-8').read(), re.M)
-        for entry in ('INST47', 'INST47F'):
+        txt = open(os.path.join(DISK, model, inst_path(model) + '.txt'), encoding='utf-8').read()
+        inst = ['INST47'] + (['INST47F'] if 'LBL "INST47F"' in txt else [])      # v2.6.0: FAST only
+        for entry in inst:
             d = disk(model)
             out, err = sim(d, ['readp TSET.p47', 'readp %s.p47' % inst_path(model), 'xeq %s' % entry, 'puts "X=[reg X]"',
-                               'savest %s/s1.s47' % d, 'readp %s.p47' % inst_path(model), 'xeq INST47', 'puts "X=[reg X]"',
+                               'savest %s/s1.s47' % d, 'clstk; mem#; puts "F=[reg X]"',
+                               'readp %s.p47' % inst_path(model), 'xeq INST47', 'puts "X=[reg X]"',
                                'savest %s/s2.s47' % d, 'xeq DEL47', 'puts "X=[reg X]"', 'savest %s/s3.s47' % d])
             xs = [l[2:] for l in out if l.startswith('X=')]
             l1, m1, v1 = state(d + '/s1.s47')
             l2, m2, v2 = state(d + '/s2.s47')
             l3, m3, v3 = state(d + '/s3.s47')
             mine = set(alll)
-            inst = ['INST47', 'INST47F']
+            free = [l[2:] for l in out if l.startswith('F=')]
+            print('  %s %s: free memory after the install %s bytes' % (model, entry, free[0] if free else '?'))
             ok(not err and xs[:1] == ['ALMA47 READY: XEQ ALMA47'] and set(progs) <= set(l1)
                and set(l1) <= set(lab0) | mine and set(init) <= set(v1),
                '%s %-7s installed: the 28 programs (%d bytes), the %d matrices of NAVINIT, no INST47 / NAVINIT / UNI47 %s'
@@ -141,7 +145,7 @@ def main():
         l7, m7, v7 = state(d + '/s7.s47')
         l8, m8, v8 = state(d + '/s8.s47')
         l9, m9, v9 = state(d + '/s9.s47')
-        ok(not err and xs[:1] == [B.NOFOLDER] and sorted(l7) == sorted(lab0 + ['INST47', 'INST47F'])
+        ok(not err and xs[:1] == [B.NOFOLDER] and sorted(l7) == sorted(lab0 + inst)
            and set(v7) <= set(var0) | {'TKEY'},
            '%s no folder PROGRAMS/ALMA47: INST47 says %r, no error, nothing loaded %s' % (M0, B.NOFOLDER, err[:2]))
         ok(xs[1:2] == [B.NOFOLDER] and sorted(l9) == sorted(l8) and m9 == m8,

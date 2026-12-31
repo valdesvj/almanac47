@@ -21,8 +21,9 @@ nothing is stored between runs: the rest of ALMA47 is the C47 code, step for ste
 
 From build/v2.4.0/c47/ALMA47.txt (the source of build_disk47.py) and build/v2.5.0/ (python3 tools/build_release_v250.py
 first; the manuals in build/manuals/ for the zips):
-  build/v2.6.0/c47_r47/          PROGRAMS/ALMA47/ (INST47 ALMA47 NAVINIT NAVFULL UNI47 MOON47: the one folder the user
-                                 copies into PROGRAMS), p47u/, QUICKSTART.txt, ALMA47_LABELS.txt
+  build/v2.6.0/c47_r47/          PROGRAMS/ALMA47/ (INST47 ALMA47 NAVINIT UNI47 MOON47: the one folder the user
+                                 copies into PROGRAMS; NAVINIT FAST only, no NAVFULL / INST47F), DATA/ (ALCyyyy.d47,
+                                 the cubic tables of each year of NAVINIT FAST), p47u/, QUICKSTART.txt, ALMA47_LABELS.txt
   build/v2.6.0/dm42/ free42/     v2.5.0's files, the READMEs say v2.6.0
   build/v2.6.0/Almanac47_C47_R47_v2.6.0.zip  Almanac47_DM42_C47firmware_v2.6.0.zip  Almanac47_Free42_DM42_v2.6.0.zip
 
@@ -37,6 +38,17 @@ import build_release_v230 as V                                                # 
 import build_disk47 as B                                                      # noqa: E402
 import c47struct as C                                                         # noqa: E402
 import fwglyphs47 as FW                                                        # noqa: E402
+sys.path.insert(0, os.path.join(HERE, 'almanac'))
+import cubic47                                                                # noqa: E402
+import json                                                                   # noqa: E402
+
+B.FULL = False                  # v2.6.0: NAVINIT FAST only (INST47 without INST47F, no NAVFULL.p47)
+
+
+def years():
+    """the years of NAVINIT FAST (python/native/fast_series.json, the fit of programs/MATF.txt): one table file each"""
+    a, b = json.load(open(os.path.join(ROOT, 'python', 'native', 'fast_series.json')))['period'].split('-')
+    return list(range(int(a), int(b) + 1))
 
 VERSION = '2.6.0'
 NAME = 'One File'
@@ -82,20 +94,33 @@ CALLS = [('ALMA47', 'ENDDO 02'), ('N04', 'ELSE 04'), ('N63', 'ENDDO 01')]
 CALL_NOTE = 'KEYC: the R47 arrows as the C47 codes'
 
 
-# the cubic almanac tables (status C, loaded by CLD from DATA/ALCyyyy.d47): TGET's cubic part, CAUT, CSER and CLD at
-# the end of the program of TGET ("N49"), from programs_struct/one/CUBIC.txt (STRUCT, with its comments)
+# the cubic almanac tables (status C, DATA/ALCyyyy.d47 loaded by CLD): TGET's cubic part, CAUT and CLD at the end of the
+# program of TGET ("N49"), from programs_struct/one/CUBIC.txt (STRUCT, with its comments). Automatic: every start of
+# ALMA47 sets flag 15 and forgets the tables (START), the first date of a year loads its file when it is on the disk
+# (CAUT -> CLD), else the series of NAVINIT, which always stay in memory
 CUBIC = os.path.join(ROOT, 'programs_struct', 'one', 'CUBIC.txt')
-N49_HEAD = [('FS? 15', 'the cubic tables (CLD set flag 15): LBL 40'), ('IF', None), ('XEQ 40', None), ('RTN', None),
+N49_HEAD = [('FS? 15', 'the cubic tables (automatic, ALMA47 sets flag 15): LBL 40'), ('IF', None), ('XEQ 40', None), ('RTN', None),
             ('ENDIF', None)]
-# SUNA ("N15") with the series deleted (flag 14): the L B R of the Earth from the tables (TGET body 7), as the series give them
-N15_HOOK = [('FS? 14', 'CLD deleted the series: L B R of the Earth from the cubic tables (LBL 08)'), ('XEQ 08', None),
-            ('FC? 14', 'the series (in memory, or CSER loaded them back: flag 14 clear)'), ('IF', None), ('RAD', None)]
+# SUNA ("N15"): the L B R of the Earth from the cubic tables (TGET body 7) when they have the date (flag 14 set by LBL 08),
+# else from the series
+N15_HOOK = [('CF 14', 'flag 14: this Sun from the cubic tables (LBL 08 sets it)'),
+            ('FS? 15', 'the automatic choice: L B R of the Earth from the cubic tables when their file is there'),
+            ('XEQ 08', None), ('FC? 14', 'no table for the date: the series of NAVINIT'), ('IF', None), ('RAD', None)]
 N15_LBR = [('RTN', None),
-           ('LBL 08', 'flag 14: TGET body 7, L B R of the Earth (rad, rad, au) -> R12 its longitude + 180, R15 -B, R39 R'),
+           ('LBL 08', 'TGET body 7, L B R of the Earth (rad, rad, au) -> R12 its longitude + 180, R15 -B, R39 R, flag 14'),
            ('RCL 30', None), ('7', None), ('XEQ "N49"', None),
            ('X<0?', 'outside the tables and no file of the year: X = -1, the series'), ('RTN', None),
            ('rad→deg', None), ('RCL 62', None), ('+', None), ('RCL 45', None), ('MOD', None), ('STO 12', None),
-           ('R↓', None), ('rad→deg', None), ('CHS', None), ('STO 15', None), ('R↓', None), ('STO 39', None), ('RTN', None)]
+           ('R↓', None), ('rad→deg', None), ('CHS', None), ('STO 15', None), ('R↓', None), ('STO 39', None),
+           ('SF 14', 'the Sun from the tables'), ('RTN', None)]
+# the start of ALMA47 (after its LocR and STOS): the automatic choice of the cubic tables, every run looks again
+START = [('FS? 13', 'a cubic table of the last run in memory: out (a file deleted since is noticed, its memory free)'),
+         ('IF', None)] + [x for n in ('CSU', 'CVE', 'CMA', 'CJU', 'CSA')
+                          for x in (('SF \'IGN1ER\'', None), ('DELITM "%s"' % n, None))] + [
+         ('CF \'IGN1ER\'', None), ('ENDIF', None),
+         ('CF 13', 'no cubic table yet: the first date of a year loads DATA/ALCyyyy.d47 when it is there (CAUT)'),
+         ('SF 15', 'the automatic choice: the cubic tables when their file is on the disk, else the series'),
+         ('0', None), ('STO "ALY"', 'no year tried yet in this run'), ('DROP', None)]
 # the status letter on each screen: "C" when a cubic file is in memory (flag 13), "T" the TBL tables (the Moon from them,
 # flag 11)
 STATUS = [('N01', 'LBL 09'), ('N04', 'LBL 17'), ('N06', 'LBL 09'), ('N61', 'LBL 12'), ('N62', 'LBL 06')]
@@ -158,9 +183,15 @@ def cubic(L, comments=False):
                 raise SystemExit('build_release_v260: SUNA LBL 05 changed, check the cubic patch')
             end = len(P) - 1
             new = (P[:i] + [[s, c, None] for s, c in N15_HOOK] + P[i:j + 1] + [['ENDIF', None, None]] + P[j + 1:m + 1]
-                   + [['FS? 14', 'the cubic tables: SUNA computes the Sun from L B R (LBL 08), not from TGET', None],
+                   + [['FS? 14', 'this Sun came from the cubic tables (L B R, LBL 08), not from TGET', None],
                       ['RTN', None, None]] + P[m + 1:end] + [[s, c, None] for s, c in N15_LBR] + P[end:])
             done.add('N15')
+        if 'ALMA47' in names:
+            k = _at(P, 'LBL "ALMA47"')
+            if [e[0] for e in P[k + 1:k + 5]] != ['LocR 09', 'STOS R.00', 'RCL L', 'STO R.08']:
+                raise SystemExit('build_release_v260: the start of ALMA47 changed, check the cubic patch')
+            new = P[:k + 5] + [[s, c, None] for s, c in START] + P[k + 5:]
+            done.add('ALMA47')
         for prog, lbl in STATUS:
             if prog in names:
                 Q = new or P
@@ -178,7 +209,7 @@ def cubic(L, comments=False):
                 done.add(prog)
         if new is not None:
             P[:] = new
-    if done != {'N49', 'N15'} | {p for p, _ in STATUS}:
+    if done != {'N49', 'N15', 'ALMA47'} | {p for p, _ in STATUS}:
         raise SystemExit('build_release_v260: the cubic patch found only %s' % sorted(done))
     out = []
     for P in progs:
@@ -259,17 +290,18 @@ def p47u():
 
 
 CLD_HELP = [
-    '  XEQ "CLD"  CLD   X = "ALC2027" (the name of DATA/ALC2027.d47, a cubic table file of tools/almanac/cubic47.py)',
-    '                    -> X the name, status C: the Sun and the planets from the tables, the Moon from its',
-    '                       series; the Sun and planet series are deleted (memory). A date',
-    '                       of another year loads ALCyyyy.d47 of that year, no file: the series from',
-    '                       DATA/NAVSER.d47. X "NO FILE": nothing loaded, the series kept',
+    '  XEQ "CLD"  CLD   not needed: ALMA47 loads DATA/ALCyyyy.d47 by itself, the year of the date. By hand:',
+    '                    X = "ALC2027" -> X the name (status C), or "NO FILE" (the series of NAVINIT then)',
 ]
 CUBIC_QS = (
-    'CUBIC TABLES (status C): copy ALC2027.d47 (one file a year) and NAVSER.d47 into the folder DATA, then\n'
-    '          "ALC2027" XEQ "CLD": the Sun and the planets come from the tables (below 0.02\' from the\n'
-    '          series), the Moon from its series; C at the end of the header. Another year loads its file\n'
-    '          by itself; with no file NAVSER.d47 brings the series back.\n')
+    'CUBIC TABLES (status C), automatic: the folder DATA of the zip holds ALC2026.d47 ... ALC2030.d47, the\n'
+    '          Sun and the planets for one year each (about 25 KB). Copy them into the folder DATA of the\n'
+    '          calculator: ALMA47 then loads the file of the date\'s year by itself (C at the end of the\n'
+    '          header), else it uses the series of NAVINIT (S). Delete the files: back to the series. Both\n'
+    '          are within 0.2\' of JPL DE421, the Nautical Almanac\'s precision. The Moon always comes from\n'
+    '          its series: a year of it in a table would be 70 KB, and reading it needs twice that free.\n'
+    'NEW YEARS: python3 tools/update47.py 2031 in the git repository makes NAVINIT FAST 2031-2035 and the\n'
+    '          table files of those years (build/update47/2031-2035/README.txt says how to install them).\n')
 
 
 def title(v, what='(C47 / R47; the DM42n with the C47 firmware)'):
@@ -290,14 +322,15 @@ FILES = """THE FILES: one folder, ALMA47, that goes INSIDE the folder PROGRAMS o
        INST47.p47     the installer: the only program you load yourself
        ALMA47.p47     the 27 programs that stay on the calculator (the menu and every view) and DEL47
        NAVINIT.p47    NAVINIT FAST: the matrices, valid 2026-2030 (a fitted series: smaller and faster)
-       NAVFULL.p47    NAVINIT FULL: the matrices, valid 2000-2050 (VSOP87 and Meeus: about twice the memory)
        UNI47.p47      the uninstaller (read by DEL47; it takes no memory until then)
        MOON47.p47     the Moon phase on its own (needs nothing else; load it if you like)
      Not ALMA47 at the top of the disk, and not its files loose in PROGRAMS: INST47 and DEL47 read
      them from PROGRAMS/ALMA47/. The calculator cannot make a folder itself.
-  4. Eject the disk on the computer before you unplug the cable.
+  4. Optional: copy the files of the folder DATA of this zip (ALC2026.d47 ... ALC2030.d47, the cubic tables)
+     into the folder DATA of the calculator. ALMA47 uses them by itself (CUBIC TABLES below).
+  5. Eject the disk on the computer before you unplug the cable.
 The zip also holds:
-  listings/                   the same programs as text listings (INST47, ALMA47, UNI47, NAVINIT_FAST/_FULL, MOON47)
+  listings/                   the same programs as text listings (INST47, ALMA47, UNI47, NAVINIT_FAST, MOON47)
   ALMA47_LABELS.txt           the labels of ALMA47, and the routines you can call yourself
   p47u/                       the programs as sources with comments (INST47, ALMA47, UNI47, NAVINIT, MOON47);
                               the comments cost no memory. Load the .p47: rejig cannot write READP / DELP yet
@@ -322,7 +355,14 @@ def quickstart(kb):
                      'MEMORY (program bytes, rejig): ALMA47 about %.1f KB (with DEL47),' % (kb / 1000))), 'QUICKSTART')
     q = replace(q, (('the position (your DR) on the right; T or S at the end (tables or series), as before.',
                      'the position (your DR) on the right; C, T or S at the end (cubic tables, tables or series).'),
-                    (WHATSNEW, CUBIC_QS + WHATSNEW)), 'QUICKSTART cubic')
+                    (WHATSNEW, CUBIC_QS + WHATSNEW),
+                    ('             XEQ "INST47"    (NAVINIT FAST, 2026-2030)   or   XEQ "INST47F"   (NAVINIT FULL, 2000-2050)\n',
+                     '             XEQ "INST47"    (NAVINIT FAST, 2026-2030; FULL is not part of v2.6: the cubic tables\n'
+                     '                             are more precise, and tools/update47.py makes the next years)\n'),
+                    ('NAVINIT while loaded:\n  FAST 28.5 KB, FULL 57.8 KB. The matrices: FAST about 55 KB, FULL about 95 KB; the cache ALMC about 6 KB.',
+                     'NAVINIT while loaded:\n  28.5 KB. The matrices about 55 KB, the cache ALMC about 6 KB, a cubic table file about 29 KB\n'
+                     '  (one year at a time). Free after INST47: about 143 KB of 256 KB, with a table loaded about 114 KB.')),
+                'QUICKSTART cubic')
     return q.replace('_v2.5.0.zip', '_v2.6.0.zip').replace('not part of v2.2 - v2.5.', 'not part of v2.2 - v2.6.')
 
 
@@ -339,7 +379,7 @@ def labels():
     lab[i[0]] = ('N49      TGET    almanac tables: the cubic tables of CLD (Sun, planets, Aries), the Chebyshev tables of TBL; '
                  'X = -1 when the date is not in them (the series then)')
     lab.insert(i[0] + 1, 'CLD      CLD     (in the program of N49) X = "ALCyyyy": loads DATA/ALCyyyy.d47, the cubic tables; '
-                         'the other years by themselves')
+                         'ALMA47 calls it by itself for the year of the date')
     i = [k for k, l in enumerate(lab) if l.startswith('Example: run ALMA47')]
     assert len(i) == 1, 'ALMA47_LABELS: no example'
     lab[i[0]:i[0]] = CLD_HELP
@@ -370,6 +410,15 @@ def c47_r47():
         if os.path.exists(os.path.join(ONE, n)):
             os.remove(os.path.join(ONE, n))
     write(os.path.join(ONE, 'ALMA47_LABELS.txt'), labels())
+    data = os.path.join(ONE, 'DATA')                # the cubic tables of the years of NAVINIT FAST
+    shutil.rmtree(data, ignore_errors=True)
+    for y in years():
+        path, n, _ = cubic47.write(y, None, data)
+        print('  %-44s %6d numbers %6d bytes' % (os.path.relpath(path, OUT), n, os.path.getsize(path)))
+    for d in (os.path.join(ONE, 'PROGRAMS', B.FOLDER), app):
+        for n in ('NAVFULL.p47',):                  # a NAVFULL of an earlier build
+            if os.path.exists(os.path.join(d, n)):
+                os.remove(os.path.join(d, n))
     os.makedirs(os.path.join(ONE, 'p47u'), exist_ok=True)
     alma = lines(os.path.join(app, 'ALMA47.txt'))
     progs = B.programs(alma) + ['NAVINIT']
@@ -428,12 +477,13 @@ def zips():
     app = B.app_dir(ONE, True)
     files = {
         'Almanac47_C47_R47_v%s.zip' % VERSION: ('Almanac47_C47_R47', [
-            (j(app, n + '.p47'), 'ALMA47/%s.p47' % n) for n in ('INST47', 'ALMA47', 'NAVINIT', 'NAVFULL', 'UNI47', 'MOON47')] +
+            (j(app, n + '.p47'), 'ALMA47/%s.p47' % n) for n in ('INST47', 'ALMA47', 'NAVINIT', 'UNI47', 'MOON47')] +
+            [(j(ONE, 'DATA', 'ALC%d.d47' % y), 'DATA/ALC%d.d47' % y) for y in years()] +
             [(j(app, n + '.txt'), 'listings/%s.txt' % n) for n in ('INST47', 'ALMA47', 'UNI47', 'MOON47')] +
-            [(j(c0, n), 'listings/' + n) for n in ('NAVINIT_FAST.txt', 'NAVINIT_FULL.txt')] +
+            [(j(c0, n), 'listings/' + n) for n in ('NAVINIT_FAST.txt',)] +
             [(j(ONE, n), n) for n in ('QUICKSTART.txt', 'ALMA47_LABELS.txt')] +
             [(j(ONE, 'p47u', n + '.p47u'), 'p47u/%s.p47u' % n) for n in ('INST47', 'ALMA47', 'UNI47', 'MOON47')] +
-            [(j(forum, n), 'p47u/' + n) for n in ('NAVINIT.p47u', 'NAVINIT_FULL.p47u')] +
+            [(j(forum, n), 'p47u/' + n) for n in ('NAVINIT.p47u',)] +
             common + [(V.MANUAL, os.path.basename(V.MANUAL))]),
         'Almanac47_DM42_C47firmware_v%s.zip' % VERSION: ('Almanac47_DM42_C47', [
             (j(DM42, n), n) for n in ('NAVLITTLE.p47', 'NAVLITTLE.txt', 'MOON47.p47', 'MOON47.txt', 'README_DM42.txt')] +

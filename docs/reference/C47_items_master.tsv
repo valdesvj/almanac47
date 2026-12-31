@@ -1,6 +1,6 @@
 # C47 items (commands, functions, characters, menus) parsed from the firmware source by tools/c47ref.py
 # source: gitlab.com/rpncalculators/c43 master, commit 517756dfa (2026-12-29 19:33:41 +0100), docs-00.109.05.00b2.rel2-714-g517756dfa
-# rejig columns: rejig v0.46.0 --ops=r47, joined by item number (blank: this rejig cannot write the item)
+# rejig columns: rejig v0.46.0+glyphs --ops=r47, joined by item number (blank: this rejig cannot write the item)
 # data parsed from GPL-3.0-only source (src/c47/items.c, items.h, fonts.h); spare slots left out
 # catalog_name / softmenu_name: as the firmware stores them (its own code points: x² is xⅢ);
 #   rejig_name: the Unicode name the .txt programs use; programmable: PTP_DISABLED = not in programs

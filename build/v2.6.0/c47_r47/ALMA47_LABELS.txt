@@ -34,11 +34,8 @@ R00-R42 for their work. JD: the C47's Julian Date (DATE, then ⅅ→J) + UT / 24
                     -> X nautical twilight, evening (UT hours; 99 = none)
   XEQ "N48"  SNMU  X = star number 1-58
                     -> the star's name in ALPHA
-  XEQ "CLD"  CLD   X = "ALC2027" (the name of DATA/ALC2027.d47, a cubic table file of tools/almanac/cubic47.py)
-                    -> X the name, status C: the Sun and the planets from the tables, the Moon from its
-                       series; the Sun and planet series are deleted (memory). A date
-                       of another year loads ALCyyyy.d47 of that year, no file: the series from
-                       DATA/NAVSER.d47. X "NO FILE": nothing loaded, the series kept
+  XEQ "CLD"  CLD   not needed: ALMA47 loads DATA/ALCyyyy.d47 by itself, the year of the date. By hand:
+                    X = "ALC2027" -> X the name (status C), or "NO FILE" (the series of NAVINIT then)
 Example: run ALMA47 for 23 Sep 2026, 25 20 N 055 12 E, leave with EXIT;
   2461307 XEQ "N15" -> X 1.9070 (GHA of the Sun), Y -0.1932 (Dec), Z 182.3525 (GHA of Aries)
   then XEQ "N25" -> the Moon; 2461306.5 ENTER 25.333 ENTER 55.2 XEQ "N38" -> 2.13 (sunrise 02:08 UT)
@@ -102,7 +99,7 @@ N84      CMN     compass row N E S W N of a chart (X row)
 N90      OUT5    steps shared by several routines (tools/navmat.py outline)
 N89      OUT4    steps shared by several routines (tools/navmat.py outline)
 N49      TGET    almanac tables: the cubic tables of CLD (Sun, planets, Aries), the Chebyshev tables of TBL; X = -1 when the date is not in them (the series then)
-CLD      CLD     (in the program of N49) X = "ALCyyyy": loads DATA/ALCyyyy.d47, the cubic tables; the other years by themselves
+CLD      CLD     (in the program of N49) X = "ALCyyyy": loads DATA/ALCyyyy.d47, the cubic tables; ALMA47 calls it by itself for the year of the date
 N85      CMS     compass row S W N E S of a chart, south up (X row)
 The numbers ALMA47 stores in R43-R98 when it starts (each use is a 2-byte RCL)
 ------------------------------------------------------------------------------

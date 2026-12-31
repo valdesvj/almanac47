@@ -42,6 +42,12 @@ SRC = {'c47': os.path.join(ROOT, 'build', 'v2.4.0', 'c47', 'ALMA47.txt'),
 INIT = {'NAVINIT': os.path.join(ROOT, 'build', 'c47', 'NAVINIT_FAST.txt'),
         'NAVFULL': os.path.join(ROOT, 'build', 'c47', 'NAVINIT_FULL.txt')}
 FOLDER = 'ALMA47'
+FULL = True                    # False (v2.6.0 on): NAVINIT FAST only, INST47 has no INST47F and there is no NAVFULL
+
+
+def inits():
+    """the NAVINIT files of the build: {name: listing}"""
+    return {k: v for k, v in INIT.items() if FULL or k != 'NAVFULL'}
 
 # op: (stand-in rejig knows, its bytes, the op's bytes); items.h: NOP 1542, READP 1567, LBL? 1503, DELP 1425
 SWAP = {'READP': ('NOP', (134, 6), (134, 31)), 'DELP': ('LBL?', (133, 223), (133, 145))}
@@ -134,18 +140,21 @@ def inst47_check(pfx):
     missing) ends with X = NOFOLDER instead of the firmware's error. The firmware cannot make a folder (WRITEP is not
     programmable and nothing calls mkdir on the calculator): the user copies it over USB. [(step, comment)]"""
     return [('LBL "INST47"', 'INST47 - installs ALMA47 with NAVINIT FAST (2026-2030): the one program you load by hand'),
-            ('"%sNAVINIT"' % pfx, 'the NAVINIT FAST file, PROGRAMS/%sNAVINIT.p47' % pfx), ('GTO 01', 'to the common part'),
+            ('"%sNAVINIT"' % pfx, 'the NAVINIT FAST file, PROGRAMS/%sNAVINIT.p47' % pfx)] + ([
+            ('GTO 01', 'to the common part'),
             ('LBL "INST47F"', 'INST47F - the same with NAVINIT FULL (2000-2050)'),
             ('"%sNAVFULL"' % pfx, 'the NAVINIT FULL file (also LBL "NAVINIT")'),
-            ('LBL 01', 'the common part: X holds the NAVINIT file'),
+            ('LBL 01', 'the common part: X holds the NAVINIT file')] if FULL else []) + [
             ('LBL? "ALMA47"', 'ALMA47 in memory already?'), ('GTO 09', 'yes: refuse (nothing is loaded twice)'),
             ('LBL? "NAVINIT"', 'a NAVINIT left in memory?'),
             ('DELP "NAVINIT"', 'yes: delete it (else XEQ would find it, not the one loaded now)'),
             (IGN, 'a missing file must not stop INST47 with an error'),
             ('READP', 'load PROGRAMS/<X>.p47 (READP in a program takes the name from X; X stays)'),
             (IGN_FAILED, 'not read (the flag is cleared by the error)?'), ('GTO 08', 'yes: say where the folder goes'),
-            ('XEQ "NAVINIT"', 'build the matrices (FAST 2026-2030 or FULL 2000-2050)'),
-            ('DELP "NAVINIT"', 'delete NAVINIT: only the matrices stay (NAVINIT FULL and ALMA47 do not fit together)'),
+            ('XEQ "NAVINIT"', 'build the matrices (FAST 2026-2030 or FULL 2000-2050)' if FULL else
+             'build the matrices (NAVINIT FAST: the period in its header)'),
+            ('DELP "NAVINIT"', 'delete NAVINIT: only the matrices stay (NAVINIT FULL and ALMA47 do not fit together)'
+             if FULL else 'delete NAVINIT: only the matrices stay'),
             ('"%sALMA47"' % pfx, 'the file of the 27 programs of ALMA47 and DEL47'),
             (IGN, None), ('READP', 'load them all at once (one .p47, many ENDs)'),
             (IGN_FAILED, 'not read?'), ('GTO 08', None),
@@ -220,10 +229,11 @@ def inst47_p47u(pfx, version, check=False):
              17: 'ALMA47 found in memory', 18: 'the message: remove it first', 19: 'stop'}
     head = ['@ Index:   Installer of Almanac 47 (ALMA47) from the folder PROGRAMS/%s' % pfx.rstrip('/')] + \
            [h % version if '%s' in h else h for h in HEAD] + [
-        '@ Input:   PROGRAMS/%s with ALMA47.p47, NAVINIT.p47, NAVFULL.p47 (the folder of the zip)' % pfx.rstrip('/'),
+        '@ Input:   PROGRAMS/%s with ALMA47.p47, NAVINIT.p47%s (the folder of the zip)' % (pfx.rstrip('/'), ', NAVFULL.p47' if FULL else ''),
         '@ Output:  X "ALMA47 READY: XEQ ALMA47"; in memory the 27 programs of ALMA47, DEL47 and the matrices of NAVINIT',
         '@',
-        '@ XEQ "INST47" (FAST) or XEQ "INST47F" (FULL). Load this program by hand (I/O, READP); it does the rest and',
+        ('@ XEQ "INST47" (FAST) or XEQ "INST47F" (FULL). Load this program by hand (I/O, READP); it does the rest and'
+         if FULL else '@ XEQ "INST47" (NAVINIT FAST). Load this program by hand (I/O, READP); it does the rest and'),
         '@ deletes itself. With ALMA47 already in memory it leaves X "ALMA47 IS IN: XEQ DEL47" and loads nothing.',
         '@']
     if check:
@@ -289,7 +299,7 @@ def build(out, sub, check=False):
     """out/<c47|r47>/: PROGRAMS/INST47 and the application's folder (.p47, and .txt but for NAVINIT); only these two
     are replaced in out/<model>/. Returns {model: {name: (steps, bytes)}}."""
     pfx = FOLDER + '/' if sub else '../' + FOLDER + '/'
-    names = variables(*SRC.values(), *INIT.values())
+    names = variables(*SRC.values(), *inits().values())
     sizes = {}
     for model, src in SRC.items():
         base = os.path.join(out, model)
@@ -304,7 +314,7 @@ def build(out, sub, check=False):
         files = {os.path.join(pg, 'INST47'): steps_of(inst47_check(pfx)) if check else inst47(pfx),
                  os.path.join(app, 'ALMA47'): alma,
                  os.path.join(app, 'UNI47'): uni47(names, progs + ['NAVINIT'])}   # a NAVINIT left too
-        for name, f in INIT.items():
+        for name, f in inits().items():
             files[os.path.join(app, name)] = lines(f)
         sizes[model] = {}
         for f, steps in files.items():

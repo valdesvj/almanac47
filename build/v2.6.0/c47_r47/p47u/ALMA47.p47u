@@ -82,6 +82,25 @@ LocR 09
 STOS R.00
 RCL L
 STO R.08
+FS? 13                  ; a cubic table of the last run in memory: out (a file deleted since is noticed, its memory free)
+IF 01
+  SF 'IGN1ER'
+  DELITM "CSU"
+  SF 'IGN1ER'
+  DELITM "CVE"
+  SF 'IGN1ER'
+  DELITM "CMA"
+  SF 'IGN1ER'
+  DELITM "CJU"
+  SF 'IGN1ER'
+  DELITM "CSA"
+  CF 'IGN1ER'
+ENDIF 01
+CF 13                   ; no cubic table yet: the first date of a year loads DATA/ALCyyyy.d47 when it is there (CAUT)
+SF 15                   ; the automatic choice: the cubic tables when their file is on the disk, else the series
+0
+STO "ALY"               ; no year tried yet in this run
+DROP
 1                       ; the numbers used most, once into R43-R98: each use is then a 2-byte RCL
 STO 43
 2
@@ -227,8 +246,8 @@ DELITM "ALMQ"
 STO+ "SBR"
 RCL "SBR"
 MATR?
-IF 01
-ELSE 01
+IF 02
+ELSE 02
   58
   ENTER
   1
@@ -354,7 +373,7 @@ ELSE 01
   STOSEQ
   7
   STOSEQ
-ENDIF 01
+ENDIF 02
 0                       ; the sky cache ALMC, 73 x 4: GHA Dec Hc Zn of the Sun, the Moon, the planets, the stars; the sun times (kept between runs: the same inputs show the views at once)
 STO+ "ALMC"
 RCL "ALMC"
@@ -363,13 +382,13 @@ MATR?
 ×
 292
 X≠Y?
-IF 02
+IF 03
   73
   ENTER
   RCL 66
   NEWMAT
   STO "ALMC"
-ENDIF 02
+ENDIF 03
 RCL 43
 STO "KR"
 999
@@ -411,12 +430,12 @@ RCL "LON"
 ABS
 +
 X=0?
-IF 03
+IF 04
   6.139
   STO "LAT"
   -75.354
   STO "LON"
-ENDIF 03
+ENDIF 04
 "DATE YYYY.MMDD"        ; the four inputs: DATE in the calculator's date format, UTC, LAT, LON
 STO 07
 FS? 'DMY'
@@ -457,9 +476,9 @@ WHILE 01
   RCL 17                ; 9 (key code 54): SNAP
   54
   X=Y?
-  IF 04
+  IF 05
     SNAP
-  ELSE 04
+  ELSE 05
     RCL 17
     43
     X=Y?
@@ -475,7 +494,7 @@ WHILE 01
     -
     ×
     X=0?
-    IF 05
+    IF 06
       56
       RCL- 17
       5
@@ -484,7 +503,7 @@ WHILE 01
       XEQ 06
       XEQ 03
       XEQ 04
-    ELSE 05
+    ELSE 06
       RCL 17            ; keys 1-6 by arithmetic: the row and the column of the key code (72 73 74 / 62 63 64)
       RCL 50
       MOD
@@ -494,7 +513,7 @@ WHILE 01
       ABS
       1
       X≥Y?
-      IF 06
+      IF 07
         RCL 17
         RCL 50
         ÷
@@ -505,7 +524,7 @@ WHILE 01
         ABS
         0.5
         X=Y?
-        IF 07
+        IF 08
           7
           RCL- 13
           RCL 51
@@ -517,7 +536,7 @@ WHILE 01
           STO "V3"
           6
           X=Y?
-          IF 08
+          IF 09
             174
             STO 11
             202
@@ -525,7 +544,7 @@ WHILE 01
             XEQ 08
             PAUSE 0
             XEQ 06
-          ELSE 08
+          ELSE 09
             RCL 11
             28
             ×
@@ -538,47 +557,47 @@ WHILE 01
             XEQ 08
             PAUSE 0
             XEQ 06
-          ENDIF 08
+          ENDIF 09
           DO 03         ; the view, drawn again after each arrow while it is shown (+ goes back to the menu)
             RCL 46
             STO 17
             RCL 43
             RCL "V3"
             X=Y?
-            IF 09
+            IF 10
               XEQ "N02"
               XEQ 02
               XEQ "N01"
-            ELSE 09
+            ELSE 10
               RCL 44
               RCL "V3"
               X=Y?
-              IF 10
+              IF 11
                 XEQ "N02"
                 XEQ 02
                 XEQ "N06"
-              ELSE 10
+              ELSE 11
                 RCL 51
                 RCL "V3"
                 X=Y?
-                IF 11
+                IF 12
                   XEQ 02
                   XEQ "N04"
-                ELSE 11
+                ELSE 12
                   RCL 66
                   RCL "V3"
                   X=Y?
-                  IF 12
+                  IF 13
                     XEQ 02
                     XEQ "N61"
-                  ELSE 12
+                  ELSE 13
                     RCL 88
                     RCL "V3"
                     X=Y?
-                    IF 13
+                    IF 14
                       XEQ 02
                       XEQ "N62"
-                    ELSE 13
+                    ELSE 14
                       CLLCD ; 6 INFO
                       "ALMANAC 47 - INFO"
                       212
@@ -650,14 +669,14 @@ WHILE 01
                       "+ MENU"
                       XEQ 01
                       XEQ "N63"
-                    ENDIF 13
-                  ENDIF 12
-                ENDIF 11
-              ENDIF 10
-            ENDIF 09
+                    ENDIF 14
+                  ENDIF 13
+                ENDIF 12
+              ENDIF 11
+            ENDIF 10
             RCL "KD"
             X≠0?
-            IF 14
+            IF 15
               XEQ "N07"
               XEQ 13
               RCL R.08
@@ -670,7 +689,7 @@ WHILE 01
               DELITM "KZ"
               DELITM "KH"
               RTN
-            ENDIF 14
+            ENDIF 15
             RCL 17
             43
             X=Y?
@@ -681,13 +700,13 @@ WHILE 01
             ABS
             5
             X=Y?
-            IF 15
+            IF 16
               56
               RCL- 17
               5
               ÷
               STO+ "W4"
-            ENDIF 15
+            ENDIF 16
             XEQ 06
             RCL 17
             56
@@ -703,10 +722,10 @@ WHILE 01
           WHILE 03
           ENDDO 03
           XEQ 04
-        ENDIF 07
-      ENDIF 06
-    ENDIF 05
-  ENDIF 04
+        ENDIF 08
+      ENDIF 07
+    ENDIF 06
+  ENDIF 05
 ENDDO 01
 XEQ 13
 RCL R.08
@@ -3739,9 +3758,10 @@ RCL 50
 STO 12
 RAD
 CF 12
-FS? 14                  ; CLD deleted the series: L B R of the Earth from the cubic tables (LBL 08)
+CF 14                   ; flag 14: this Sun from the cubic tables (LBL 08 sets it)
+FS? 15                  ; the automatic choice: L B R of the Earth from the cubic tables when their file is there
 XEQ 08
-FC? 14                  ; the series (in memory, or CSER loaded them back: flag 14 clear)
+FC? 14                  ; no table for the date: the series of NAVINIT
 IF 02
   RAD
   INDEX "VL"
@@ -4023,7 +4043,7 @@ RCL 85
 STO "H2"
 RTN
 LBL 05                  ; SUNA 05: the Sun and Aries from the tables (TGET) when they are loaded (called by SUNA x1)
-FS? 14                  ; the cubic tables: SUNA computes the Sun from L B R (LBL 08), not from TGET
+FS? 14                  ; this Sun came from the cubic tables (L B R, LBL 08), not from TGET
 RTN
 RCL 30
 RCL 46
@@ -4058,7 +4078,7 @@ DOT
 1E-4
 ×
 RTN
-LBL 08                  ; flag 14: TGET body 7, L B R of the Earth (rad, rad, au) -> R12 its longitude + 180, R15 -B, R39 R
+LBL 08                  ; TGET body 7, L B R of the Earth (rad, rad, au) -> R12 its longitude + 180, R15 -B, R39 R, flag 14
 RCL 30
 7
 XEQ "N49"
@@ -4076,6 +4096,7 @@ CHS
 STO 15
 R↓
 STO 39
+SF 14                   ; the Sun from the tables
 RTN
 END
 
@@ -9005,7 +9026,7 @@ END
 
 
 LBL "N49"               ; program TGET - TGET - almanac tables (TBL): Chebyshev lookup; used only when tables are loaded (TBL is not part of v2.2.0)
-FS? 15                  ; the cubic tables (CLD set flag 15): LBL 40
+FS? 15                  ; the cubic tables (automatic, ALMA47 sets flag 15): LBL 40
 IF 01
   XEQ 40
   RTN
@@ -9235,7 +9256,7 @@ DO 02                   ; again after CAUT loaded the file of the year
   ENDIF 08
   RCL R.01
   XEQ 60                ; CAUT: the file of the year of the JD
-  X<0?                  ; no file, or tried already: X = -1, the series (CSER)
+  X<0?                  ; no file, or tried already: X = -1, the series
   RTN
   X=0?
 WHILE 02
@@ -9464,7 +9485,7 @@ LBL 54
 INDEX "CSA"
 RTN
 LBL 60                  ; CAUT: X = JD outside the tables: loads DATA/ALCyyyy.d47 of its year (CLD),
-LocR 02                 ; X = 0; a year tried already or no file: X = -1 and the series (CSER)
+LocR 02                 ; X = 0; a year tried already or no file: X = -1 (the series)
 2451544.5
 -
 365.25
@@ -9493,42 +9514,10 @@ IF 17
     RTN
   ENDIF 18
 ENDIF 17
-XEQ 61
--1
-RTN
-LBL 61                  ; CSER: the series back from DATA/NAVSER.d47 when CLD deleted them (flag 14)
-FC? 14
-RTN
-SF 'IGN1ER'
-"NAVSER"
-IMPORTr
-FS? 'IGN1ER'
-IF 19
-  CF 'IGN1ER'
-  CF 14
-  RTN
-ENDIF 19
-"NO NAVSER"             ; no file: the program stops (copy NAVSER.d47, or run NAVINIT again)
-STOP
+-1                      ; no file of the year: the series of NAVINIT (always in memory)
 RTN
 LBL "CLD"               ; CLD: X = the name of a cubic table file, "ALC2027" for DATA/ALC2027.d47
-SF 'IGN1ER'             ; the tables in memory go first (TBL's, or an older cubic file)
-DELITM "TSU"
-SF 'IGN1ER'
-DELITM "TVE"
-SF 'IGN1ER'
-DELITM "TMA"
-SF 'IGN1ER'
-DELITM "TJU"
-SF 'IGN1ER'
-DELITM "TSA"
-SF 'IGN1ER'
-DELITM "TMO"
-SF 'IGN1ER'
-DELITM "TAR"
-SF 'IGN1ER'
-DELITM "CMO"
-0                       ; the five names as 0: after IMPORTr each one is a matrix, or still 0
+0                       ; the five names as 0: after IMPORTr each one is a matrix, or still 0  (no TBL tables TSU ... TAR to delete: not part of v2.2 on)
 STO "CSU"
 STO "CVE"
 STO "CMA"
@@ -9539,78 +9528,40 @@ CF 13
 SF 'IGN1ER'
 IMPORTr
 FS? 'IGN1ER'            ; the file was read
-IF 20
+IF 19
   SF 'IGN1ER'
   INDEX "CSU"           ; INDEX of a number (a table that did not fit) is an error
   FS? 'IGN1ER'
-  IF 21
+  IF 20
     SF 'IGN1ER'
     INDEX "CVE"
     FS? 'IGN1ER'
-    IF 22
+    IF 21
       SF 'IGN1ER'
       INDEX "CMA"
       FS? 'IGN1ER'
-      IF 23
+      IF 22
         SF 'IGN1ER'
         INDEX "CJU"
         FS? 'IGN1ER'
-        IF 24
+        IF 23
           SF 'IGN1ER'
           INDEX "CSA"
           FS? 'IGN1ER'
-          IF 25
+          IF 24
             SF 10       ; loaded: flags 10 (tables), 13 (cubic), 15 (automatic switch)
             SF 13
             SF 15
             0
             STO "CAJ"
-            DROP
-            SF 'IGN1ER' ; the Sun and planet series are not needed: deleted (flag 14), CSER loads
-            DELITM "VL" ; them again; the Moon keeps its series (ML MB MCL MCB)
-            SF 'IGN1ER'
-            DELITM "VB"
-            SF 'IGN1ER'
-            DELITM "VR"
-            SF 'IGN1ER'
-            DELITM "EEL"
-            SF 'IGN1ER'
-            DELITM "EEB"
-            SF 'IGN1ER'
-            DELITM "EER"
-            SF 'IGN1ER'
-            DELITM "VNL"
-            SF 'IGN1ER'
-            DELITM "VNB"
-            SF 'IGN1ER'
-            DELITM "VNR"
-            SF 'IGN1ER'
-            DELITM "MAL"
-            SF 'IGN1ER'
-            DELITM "MAB"
-            SF 'IGN1ER'
-            DELITM "MAR"
-            SF 'IGN1ER'
-            DELITM "JUL"
-            SF 'IGN1ER'
-            DELITM "JUB"
-            SF 'IGN1ER'
-            DELITM "JUR"
-            SF 'IGN1ER'
-            DELITM "SAL"
-            SF 'IGN1ER'
-            DELITM "SAB"
-            SF 'IGN1ER'
-            DELITM "SAR"
-            CF 'IGN1ER'
-            SF 14
+            DROP        ; the series of NAVINIT stay: without the file they are used again
             RTN         ; X = the name
-          ENDIF 25
-        ENDIF 24
-      ENDIF 23
-    ENDIF 22
-  ENDIF 21
-ENDIF 20
+          ENDIF 24
+        ENDIF 23
+      ENDIF 22
+    ENDIF 21
+  ENDIF 20
+ENDIF 19
 SF 'IGN1ER'             ; no file, or a table missing: none kept, X "NO FILE"
 DELITM "CSU"
 SF 'IGN1ER'
@@ -9622,7 +9573,6 @@ DELITM "CJU"
 SF 'IGN1ER'
 DELITM "CSA"
 CF 'IGN1ER'
-XEQ 61
 DROP
 "NO FILE"
 RTN

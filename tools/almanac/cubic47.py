@@ -9,7 +9,8 @@
 The values come from python/native/c47astro.py, the same series as the C47 programs, at equal steps (UT1):
   CSU  the Sun, 4 days:      SHA, Dec, SD (arcmin), dpsi (arcsec, for GHA Aries), and the series' heliocentric
                              L, B (rad), R (au) of the Earth: SUNA takes them when the series are deleted (flag 14)
-  CVE CMA  Venus, Mars, 4 d:  SHA, Dec, HP (arcmin)
+  CVE      Venus, 2 days:     SHA, Dec, HP (arcmin); fast near inferior conjunction (4 days: 0.12' off)
+  CMA      Mars, 4 days:      SHA, Dec, HP
   CJU CSA  Jupiter, Saturn, 8 d: SHA, Dec, HP
 The Moon has no table: MOON keeps its series (NAVINIT_FAST: ML MB MCL MCB, 25 KB for 2026-2030). A cubic year of it
 (6 hours) would be 70 KB, and the C47's RCLEL copies the whole matrix it reads (callByIndexedMatrix), which needs
@@ -18,13 +19,14 @@ Row 1 of each matrix: the JD of the first node, the step (days), the nodes N (th
 the nodes; one node before the period and two after it, so the 4-point (cubic Lagrange) interpolation of TGET's
 cubic part (flag 13) has its nodes on both sides at every time of the period. The SHA is unwrapped (it may leave
 0-360: TGET adds GHA Aries and takes MOD 360). GHA Aries is the formula (GMST) + dpsi cos(eps) from CSU.
-Errors of the interpolation against the series, 2027 (tools/almanac/cubic47.py --check): below 0.02'."""
+Errors of the interpolation against the series, 2026-2035 every 3 hours: below 0.02' (Venus 0.008', Jupiter
+0.027'... see tests/test_ephem.py for the comparison with JPL DE421)."""
 import argparse, math, os, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, 'python', 'native'))
 import c47astro as A
 
-STEPS = {'CSU': 4.0, 'CVE': 4.0, 'CMA': 4.0, 'CJU': 8.0, 'CSA': 8.0}
+STEPS = {'CSU': 4.0, 'CVE': 2.0, 'CMA': 4.0, 'CJU': 8.0, 'CSA': 8.0}   # Venus 2 d: 4 d left 0.12' at inferior conjunction
 PLANET = {'CVE': 1, 'CMA': 2, 'CJU': 3, 'CSA': 4}
 
 
