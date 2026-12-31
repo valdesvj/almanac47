@@ -6,7 +6,7 @@ place of the leading '@' block of a p47u."""
 
 ALMA47 = r"""@ Index:   Celestial navigation almanac, sky charts, sight reduction
 @ Author:  Victor Valdes
-@ Version: 2.6.0
+@ Version: 2.6.1
 @ Source:  https://github.com/valdesvj/almanac47
 @ Needs:   a C47 / R47 firmware from 22 Dec 2026 on (master; tag 00.109.06.00a0): VERS in a program (the model),
 @          the astro glyphs of the standardFont, READP / DELP / IMPORTr in a program, ATEXT, GRFNT, STRUCT
@@ -70,7 +70,8 @@ ALMA47 = r"""@ Index:   Celestial navigation almanac, sky charts, sight reductio
 @ hold at most 100 local labels and Almanac 47 has about 370. Written with the STRUCT commands (IF / ELSE / ENDIF,
 @ DO / WHILE / ENDDO, REPEAT / UNTIL, no GTO but DEL47's), ATEXT, GRFNT, AGRAPH, PIXEL and the matrix functions.
 @ KEYC ("N08", after each key read): KEY? gives a key's place, and the R47 has its arrows one row lower (up 61,
-@ down 71) than the C47 (51, 61); KEYC asks VERS for the model and gives the R47 arrows the C47 codes.
+@ down 71) than the C47 (51, 61). ALMA47 asks VERS for the model once at its start (flag 16 on an R47), and
+@ KEYC gives the R47 arrows the C47 codes; on a C47 it returns at once.
 @ PSYB ("N81"): the symbols of the tables; the Moon, the planets and the star are the firmware's glyphs (ATEXT), the
 @ Sun (not in the font) and the charts' small symbols (PSYS, the tinyFont has none) stay AGRAPH.
 @ DOES NOT REPLACE THE NAUTICAL ALMANAC.

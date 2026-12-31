@@ -54,7 +54,14 @@ def keyc():
     """KEYC as it is in the listing: LBL "N08" to its RTN"""
     L = R.lines(NEW)
     i = L.index('LBL "N08"')
-    return L[i:L.index('RTN', i) + 1]
+    return L[i:L.index('RCLS R.00', i) + 2]          # to the RTN after RCLS (the one after FC? 16 is the C47 exit)
+
+
+def model_steps():
+    """ALMA47's start, the model once a run: CF 16 ... SF 16 (VERS, "R47" at position 0 sets flag 16)"""
+    L = R.lines(NEW)
+    i = L.index('CF 16')
+    return L[i:L.index('SF 16', i) + 1]
 
 
 def firmware():
@@ -74,7 +81,8 @@ def firmware():
             os.symlink(os.path.join(os.path.dirname(t47), 'res'), os.path.join(d, 'res'))
             got, stack = {}, True
             for k in cases[model]:
-                prog = ['LBL "T"', 'SSIZE8', str(k), 'STO 17', '8', '7', '6', '5', '4', '3', '2', '1',
+                # SF 16 first: the start of ALMA47 must clear it again on a C47
+                prog = ['LBL "T"', 'SSIZE8', 'SF 16'] + model_steps() + [str(k), 'STO 17', '8', '7', '6', '5', '4', '3', '2', '1',
                         'XEQ "N08"', 'RTN', 'END']
                 open(os.path.join(d, 'T.txt'), 'w', encoding='utf-8').write('\n'.join(prog) + '\n')
                 subprocess.run(['rejig', '--validate=r47', '-o', os.path.join(d, 'T.p47'), os.path.join(d, 'T.txt')],
@@ -88,7 +96,7 @@ def firmware():
                     continue
                 got[k] = int(line.split()[0][4:])
                 stack &= line.split('S=')[1].split() == ['1', '2', '3', '4', '5', '6', '7', '8']
-            ok(got == cases[model] and stack, '%s firmware, real VERS: KEYC %s, the stack kept %s'
+            ok(got == cases[model] and stack, '%s firmware, real VERS at the start (flag 16), KEYC %s, the stack kept %s'
                % (model, ' '.join('%d->%d' % kv for kv in sorted(got.items())), '' if stack else '(NOT)'))
 
 
