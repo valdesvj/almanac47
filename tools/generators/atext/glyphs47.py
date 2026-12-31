@@ -200,12 +200,26 @@ def columns(rows):
     return cols
 
 
-def program(name, glyphs, gap=2, ws=14):
-    """A text routine like PSYM: Z row of the base line, Y column, X string of symbol codes."""
+# The firmware's own glyphs (C47 master 61d97c955, 22 Dec 2026: astro glyphs in the standardFont, not in the tinyFont):
+# PSYB codes -> the character ATEXT draws. The Sun (no U+2609 in the font) and the ant stay drawn with AGRAPH.
+# The Moon phases are at U+045B-0462 (the firmware's STD_FULLY_DARK_MOON ... STD_DECRESCENT_MOON).
+FW = {'(': '\u263e', '*': '\u2605', '<': '\u2640', '>': '\u2642', '=': '\u2643', '?': '\u2644'}
+FW.update({str(k): chr(0x45b + k) for k in range(8)})
+
+
+def program(name, glyphs, gap=2, ws=14, fw=None):
+    """A text routine like PSYM: Z row of the base line, Y column, X string of symbol codes.
+    fw: {code: character} drawn with ATEXT (the firmware glyph, its box bottom 4 rows under the base line) instead
+    of AGRAPH; needs a firmware from 22 Dec 2026 on and a rejig that writes those characters."""
+    fw = fw or {}
     P = ['LBL "%s"' % name, 'STO 33', 'R↓', 'STO 30', 'R↓', 'STO 31', 'WSIZE %d' % ws,
          'LBL 01', 'αLENG 33', 'X=0?', 'GTO 02', 'α→𝑥 33', 'STO 32', 'XEQ IND 32', 'GTO 01',
          'LBL 02', 'WSIZE 64', 'RCL 31', 'RCL 30', 'RTN']
+    for ch, c in fw.items():
+        P += ['LBL %d' % ord(ch), '"%s"' % c, 'RCL 31', '4', '-', 'RCL 30', 'ATEXT Z', str(gap), '+', 'STO 30', 'RTN']
     for ch, rows in glyphs.items():
+        if ch in fw:
+            continue
         P += ['LBL %d' % ord(ch), 'RCL 31', 'RCL 30']
         prev = None
         for v in columns(rows):
