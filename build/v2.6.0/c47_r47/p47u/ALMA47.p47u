@@ -1,16 +1,18 @@
 @ Index:   Celestial navigation almanac, sky charts, sight reduction
 @ Author:  Victor Valdes
 @ Version: 2.6.0
-@ Needs:   for DEL47, READP in a program (C47 / R47 firmware of 29 Nov 2026 or later); rejig cannot write READP yet: load PROGRAMS/ALMA47/ALMA47.p47
 @ Source:  https://github.com/valdesvj/almanac47
-@ Tested:  one file for the C47 and the R47: VERS gives the model, the arrow codes (tests/test_one_keys.py)
-@ Tested:  the cubic tables of CLD against the series, the switch of year, C47 firmware (tests/test_one_cubic.py)
-@ Tested:  C47 firmware (PC simulator): installed by INST47, every page, removed by DEL47 (tests/test_disk47.py)
-@ Tested:  C47 simulator (python/c47sim.py): every view pixel for pixel v2.2.0 but the new header, the stack and LASTx
-@ Tested:  kept, R00-R06 / R99 kept, keys 1-8 on ALMANAC and SPLIT give the bodies of the PC almanac (python/native)
-@ Input:   installed by INST47 (it runs NAVINIT once). XEQ 'ALMA47' asks TZ, DATE, UTC, LAT, LON; R/S keeps the default shown:
-@          your last TZ (the clock's hours from UT, west -), the date and UT of the clock (UT = clock - TZ),
-@          your last LAT / LON (Medellin when none is stored)
+@ Needs:   a C47 / R47 firmware from 22 Dec 2026 on (master; tag 00.109.06.00a0): VERS in a program (the model),
+@          the astro glyphs of the standardFont, READP / DELP / IMPORTr in a program, ATEXT, GRFNT, STRUCT
+@ Tested:  C47 simulator (python/c47sim.py): every view pixel for pixel v2.5.0 but the glyphs, with the C47 and the
+@          R47 keys; the stack and LASTx kept, R00-R06 / R99 kept (tests/test_one_keys.py)
+@ Tested:  C47 and R47 firmware (PC builds of master): KEYC with the real VERS; INST47, every page, DEL47
+@          (tests/test_disk47.py); the cubic tables found by themselves, cubic - series 0.006' (tests/test_one_cubic.py)
+@ Tested:  against JPL DE421 with ERFA (IAU 2006/2000A), 2026-2030: Sun 0.011', planets 0.058', Moon 0.089',
+@          stars 0.003' at most (tests/test_ephem.py); on a DM42n with the C47 firmware of 29 Dec 2026
+@ Input:   installed by INST47 (it runs NAVINIT once). XEQ 'ALMA47' asks TZ, DATE, UTC, LAT, LON; R/S keeps the
+@          value shown: your last TZ (hours from UT, west -), the clock's date and UT (UT = clock - TZ), your last
+@          LAT / LON (Medellin until you give yours)
 @ Output:  ALMANAC, key 1: Z 'SUN Zn 216.7 Hc 54 11.6' (2026-10-04 9:30 UT, 25 20 N 55 12 E), Y Zn, X Hc
 @
 @ ---- What it is ----
@@ -20,61 +22,51 @@
 @ phase, and charts of the sky: the horizon, the whole sky, the Sun and Moon moving over twelve hours.
 @ It does not replace the Nautical Almanac: cross-check before you navigate with it.
 @
+@ ---- Install ----
+@ The folder PROGRAMS/ALMA47 holds INST47, ALMA47 (this file), NAVINIT, UNI47; DATA holds the cubic tables,
+@ ALC2026.d47 ... ALC2030.d47 (optional). Load PROGRAMS/ALMA47/INST47.p47 (I/O, READP) and XEQ 'INST47': it loads
+@ NAVINIT, runs it (the matrices, valid 2026-2030), deletes it, loads ALMA47 and deletes itself: ALMA47 READY.
+@ XEQ 'DEL47' removes every program and variable of ALMA47 (it reads PROGRAMS/ALMA47/UNI47.p47). Do not use CLPALL.
+@
 @ ---- How to use it ----
-@ You need two files: ALMA47 (the programs that stay on the calculator) and NAVINIT (builds the data once).
-@   1. Load ALMA47 and NAVINIT (NAVINIT.p47u: valid 2026-2030, or NAVINIT_FULL.p47u: 2000-2050, more memory).
-@   2. XEQ NAVINIT once. It takes a while and ends with MATRICES READY. Then delete NAVINIT (GTO NAVINIT, DELP):
-@      the data stays. Do not use CLPALL, it deletes ALMA47 too.
-@   3. XEQ ALMA47. It asks five values (R/S keeps the value shown):
-@        TZ    the hours of your clock from UT, west negative, e.g. -5 (Colombia), 4 (UAE); 0 if it is on UT
-@        DATE  as the calculator's date format, e.g. 2026.0927        UTC  HH.MMSS, e.g. 18.30
-@        LAT   DD.MM, south negative, e.g. 25.12 = 25 12' N           LON  DDD.MM, west negative
-@      TZ starts at your last one (0 at first), DATE and UTC at the calculator's clock (UT = the clock - TZ), LAT
-@      and LON at your last ones (Medellin, 6 13.9 N 75 35.4 W, until you give your own): R/S five times = now, here.
-@   4. The menu: press a number (no R/S).
-@        1 ALMANAC  the table of the bodies: GHA, Dec, Hc, Zn; twilight, rise / set, meridian passage, the Moon
-@        2 SPLIT    a horizon chart above, the bodies below
-@        3 SKY      the horizon chart, the name of each body in turn
-@        4 ANIM     the Sun and the Moon moving over 12 hours
-@        5 ALLSKY   the whole sky, above and below the horizon
-@        6 INFO     about the program;   9 SNAP a picture of the screen;   0 the end
-@      In a view: + back to the menu, the up / down arrows the same view one hour later / earlier.
-@      On ALMANAC and SPLIT a key 1-8 picks that row: ALMA47 ends with the body on your stack:
-@      Z its text (SUN Zn 216.7 Hc 54 11.6), Y its Zn, X its Hc in decimal degrees.
-@   An X in the top right corner means the date is outside the data's period. A body below the horizon has its
-@   Hc shown white on black. The same date, time and place again show the views at once (the sky is kept).
+@ XEQ 'ALMA47', R/S five times = now, here. The inputs: TZ the hours of your clock from UT (west -, 0 on UT); DATE
+@ in the calculator's date format (2026.0927); UTC HH.MMSS; LAT DD.MM (south -); LON DDD.MM (west -).
+@ The menu (a number, no R/S):
+@   1 ALMANAC  the bodies: GHA, Dec, Hc, Zn; twilight, rise / set, meridian passage, the Moon
+@   2 SPLIT    a horizon chart above, the bodies below       3 SKY    the horizon chart, each body named in turn
+@   4 ANIM     the Sun and the Moon over 12 hours              5 ALLSKY the whole sky, above and below the horizon
+@   6 INFO     about the program;   9 SNAP a picture of the screen;   0 the end
+@ In a view: + the menu, the up / down arrows one hour later / earlier, +/- the times in UT or LT (= UT + TZ).
+@ On ALMANAC and SPLIT a key 1-8 picks that row: ALMA47 ends with Z its text, Y its Zn, X its Hc (degrees).
+@ The header: the date and time, the view's name, your position, and C (cubic tables) or S (series) at the end.
+@ An X in the top right corner: the date is outside 2026-2030. A body below the horizon: its Hc white on black.
+@
+@ ---- The cubic tables (status C) ----
+@ DATA/ALC<year>.d47: the Sun (with the Earth's L, B, R), Venus, Mars, Jupiter, Saturn and the nutation for GHA
+@ Aries, one value every 2 days (Venus), 4 (the Sun, Mars) or 8 (Jupiter, Saturn), 25 KB a year. At each start
+@ ALMA47 forgets the tables of the last run (START, in its first steps); the first time it needs the Sun or a planet
+@ TGET's cubic part (CAUT) loads the file of the date's year with IMPORTr (CLD) and reads it with a cubic Lagrange
+@ interpolation (the 4 nearest values). No file: the series of NAVINIT, which always stay in memory; that year is
+@ not tried again in the run. Delete the files and the next start is back on the series. By hand: "ALC2027" XEQ
+@ "CLD". The Moon keeps its series: a year of it would be 70 KB, and RCLEL copies the whole matrix it reads.
+@ The next years: tools/update47.py of the repository makes NAVINIT and the table files for any 5 years to 2050.
 @
 @ ---- What it changes on your calculator ----
-@ Your stack (all 8 levels) and LASTx are given back when it ends (saved with LocR 9 / STOS, the trick from the
-@ SwissMicros forum). It uses the registers R07-R98 and clears only those: R00-R06 and R99 stay yours. It keeps its
-@ named matrices (the data from NAVINIT and the cache ALMC) and the variables DATE, UTC, LAT, LON between runs, and
-@ uses some named work variables while it runs. Memory: ALMA47 about 27 KB; the data about 55 KB (FAST) or 95 KB (FULL).
+@ Your stack (all 8 levels) and LASTx are given back when it ends (LocR 9 / STOS R.00 ... RCLS R.00, the trick from
+@ the SwissMicros forum). It uses the registers R07-R98 and clears only those (R-CLR): R00-R06 and R99 stay yours.
+@ It keeps its named matrices (NAVINIT's data, the cache ALMC, a loaded cubic table) and DATE, UTC, LAT, LON, TZ,
+@ TZLT between runs. Memory: ALMA47 29 KB; NAVINIT's matrices 55 KB; a cubic table 29 KB while it is used. About
+@ 143 KB of the 256 KB stay free after INST47.
 @
 @ ---- Programs and labels ----
-@ ALMA47 is one file of 28 programs: the menu ALMA47, 26 routines named N01 ... N98 and DEL47, which removes
-@ them all (XEQ "DEL47" reads the uninstaller PROGRAMS/ALMA47/UNI47.p47 and runs it). Inside each program every
-@ routine is a local label; the N names are global only because a C47 program can hold at most 100 local labels and
-@ Almanac 47 has about 370 (the N-numbers are listed in ALMA47_LABELS.txt of the release: you can call the Sun,
-@ Moon, planet and sight-reduction routines yourself after leaving with EXIT). Written with the STRUCT commands
-@ (IF / ELSE / ENDIF, DO / WHILE / ENDDO, REPEAT / UNTIL, no GTO), ATEXT, GRFNT, AGRAPH, PIXEL and the matrix
-@ functions; it needs a C47 / R47 firmware with them (00.109.05.00a0.ALPHA of 5 Oct 2026 or later).
-@
-@ ---- Technical notes ----
-@ As ALMA47 v2.2.0, and:
-@   - your stack (X ... D with the 8-level stack) and LASTx are as before XEQ 'ALMA47' when it ends: saved with
-@     LocR 9 / STOS R.00 (LASTx in R.08) and given back with RCLS R.00, the trick from the SwissMicros forum;
-@   - it uses the registers R07-R98 and clears only those when it ends (R-CLR 7.92): R00-R06 and R99 stay yours;
-@   - on ALMANAC and SPLIT a key 1-8 picks a body of the table (1 the Sun): ALMA47 ends with Z its text,
-@     Y its Zn, X its Hc (decimal degrees) pushed on your stack.
-@   - +/- on the menu or a view shows every time in UT or in local time, LT = UT + the variable TZ (the switch is
-@     the variable TZLT, kept; ALMA47 makes TZ and TZLT 0 when they are missing, and asks TZ first). DATE and UTC
-@     are asked in UT.
-@   - the header of every view: the date and time (UT / LT) on the left, the view's name inverted in the middle,
-@     the position on the right (no DR); the menu's position moved the same way.
-@ The other keys as v2.2.0: + menu, up / down arrow one hour, 9 SNAP, 0 on the menu ends.
-@ The arrows are where each keyboard has them: KEY? gives the key's place, and the R47 has its arrows one row
-@ lower (up 61, down 71) than the C47 (51, 61). After each key read KEYC ("N08") asks VERS for the model
-@ ("R47 ..." on an R47) and turns the R47 arrows into the C47 codes: one file for both.
+@ One file of 28 programs: the menu ALMA47, 26 routines named N01 ... N98 and DEL47. Inside each program every
+@ routine is a local label with a comment that says what it does; the N names are global only because a program can
+@ hold at most 100 local labels and Almanac 47 has about 370. Written with the STRUCT commands (IF / ELSE / ENDIF,
+@ DO / WHILE / ENDDO, REPEAT / UNTIL, no GTO but DEL47's), ATEXT, GRFNT, AGRAPH, PIXEL and the matrix functions.
+@ KEYC ("N08", after each key read): KEY? gives a key's place, and the R47 has its arrows one row lower (up 61,
+@ down 71) than the C47 (51, 61); KEYC asks VERS for the model and gives the R47 arrows the C47 codes.
+@ PSYB ("N81"): the symbols of the tables; the Moon, the planets and the star are the firmware's glyphs (ATEXT), the
+@ Sun (not in the font) and the charts' small symbols (PSYS, the tinyFont has none) stay AGRAPH.
 @ DOES NOT REPLACE THE NAUTICAL ALMANAC.
 @
 LBL "ALMA47"                            ; ALMA47 - graphic menu (KEY?): asks DATE UTC LAT LON, keys 1-6 a view, 9 SNAP, arrows one hour, 0 ends; on ALMANAC / SPLIT a key 1-8 ends with that body (Z text, Y Zn, X Hc); your stack, LASTx and R00-R06 R99 kept (R-CLR 7.92); the only named program
@@ -5710,48 +5702,48 @@ XEQ 07
 XEQ 05
 RTN
 LBL 42                  ; * a star
-"★"
-RCL 25
+"★"                                     ; the firmware's glyph: black star (U+2605)
+RCL 25                                  ; the base line of the text (R25)
 4
--
-RCL 24
-ATEXT Z
-4
+-                                       ; ATEXT wants the bottom of the box: 4 rows below the base line
+RCL 24                                  ; the column (R24)
+ATEXT Z                                 ; written in the standardFont (GRFNT 21); X = the next column
+4                                       ; and the room of the AGRAPH symbol it replaces, so the text after it stays in place
 +
-STO 24
+STO 24                                  ; the next column
 RTN
 LBL 54                  ; XEQ IND table: the eight Moon phases, characters 0-7 - 6 last quarter
-"ѡ"
-RCL 25
+"ѡ"                                     ; the firmware's glyph: the phase last quarter (U+0461, black = the shadow)
+RCL 25                                  ; the base line of the text (R25)
 4
--
-RCL 24
-ATEXT Z
-3
+-                                       ; ATEXT wants the bottom of the box: 4 rows below the base line
+RCL 24                                  ; the column (R24)
+ATEXT Z                                 ; written in the standardFont (GRFNT 21); X = the next column
+3                                       ; and the room of the AGRAPH symbol it replaces, so the text after it stays in place
 +
-STO 24
+STO 24                                  ; the next column
 RTN
 LBL 60                  ; < Venus
-"♀"
-RCL 25
+"♀"                                     ; the firmware's glyph: female sign (U+2640)
+RCL 25                                  ; the base line of the text (R25)
 4
--
-RCL 24
-ATEXT Z
-1
+-                                       ; ATEXT wants the bottom of the box: 4 rows below the base line
+RCL 24                                  ; the column (R24)
+ATEXT Z                                 ; written in the standardFont (GRFNT 21); X = the next column
+1                                       ; and the room of the AGRAPH symbol it replaces, so the text after it stays in place
 +
-STO 24
+STO 24                                  ; the next column
 RTN
 LBL 40                  ; ( the Moon
-"☾"
-RCL 25
+"☾"                                     ; the firmware's glyph: last quarter moon (U+263E)
+RCL 25                                  ; the base line of the text (R25)
 4
--
-RCL 24
-ATEXT Z
-3
+-                                       ; ATEXT wants the bottom of the box: 4 rows below the base line
+RCL 24                                  ; the column (R24)
+ATEXT Z                                 ; written in the standardFont (GRFNT 21); X = the next column
+3                                       ; and the room of the AGRAPH symbol it replaces, so the text after it stays in place
 +
-STO 24
+STO 24                                  ; the next column
 RTN
 LBL 04                  ; PSYB 04: columns shared by the 12-row symbols (called by PSYB x5)
 1111111100#2
@@ -5781,114 +5773,114 @@ R↓
 AGRAPH D
 RTN
 LBL 62                  ; > Mars
-"♂"
-RCL 25
+"♂"                                     ; the firmware's glyph: male sign (U+2642)
+RCL 25                                  ; the base line of the text (R25)
 4
--
-RCL 24
-ATEXT Z
--2
+-                                       ; ATEXT wants the bottom of the box: 4 rows below the base line
+RCL 24                                  ; the column (R24)
+ATEXT Z                                 ; written in the standardFont (GRFNT 21); X = the next column
+-2                                      ; and the room of the AGRAPH symbol it replaces, so the text after it stays in place
 +
-STO 24
+STO 24                                  ; the next column
 RTN
 LBL 61                  ; = Jupiter
-"♃"
-RCL 25
+"♃"                                     ; the firmware's glyph: jupiter (U+2643)
+RCL 25                                  ; the base line of the text (R25)
 4
--
-RCL 24
-ATEXT Z
-3
+-                                       ; ATEXT wants the bottom of the box: 4 rows below the base line
+RCL 24                                  ; the column (R24)
+ATEXT Z                                 ; written in the standardFont (GRFNT 21); X = the next column
+3                                       ; and the room of the AGRAPH symbol it replaces, so the text after it stays in place
 +
-STO 24
+STO 24                                  ; the next column
 RTN
 LBL 63                  ; ? Saturn
-"♄"
-RCL 25
+"♄"                                     ; the firmware's glyph: saturn (U+2644)
+RCL 25                                  ; the base line of the text (R25)
 4
--
-RCL 24
-ATEXT Z
-4
+-                                       ; ATEXT wants the bottom of the box: 4 rows below the base line
+RCL 24                                  ; the column (R24)
+ATEXT Z                                 ; written in the standardFont (GRFNT 21); X = the next column
+4                                       ; and the room of the AGRAPH symbol it replaces, so the text after it stays in place
 +
-STO 24
+STO 24                                  ; the next column
 RTN
 LBL 48                  ; 0 new Moon
-"ћ"
-RCL 25
+"ћ"                                     ; the firmware's glyph: the phase new Moon (U+045B, black = the shadow)
+RCL 25                                  ; the base line of the text (R25)
 4
--
-RCL 24
-ATEXT Z
-3
+-                                       ; ATEXT wants the bottom of the box: 4 rows below the base line
+RCL 24                                  ; the column (R24)
+ATEXT Z                                 ; written in the standardFont (GRFNT 21); X = the next column
+3                                       ; and the room of the AGRAPH symbol it replaces, so the text after it stays in place
 +
-STO 24
+STO 24                                  ; the next column
 RTN
 LBL 49                  ; 1 waxing crescent
-"ќ"
-RCL 25
+"ќ"                                     ; the firmware's glyph: the phase waxing crescent (U+045C, black = the shadow)
+RCL 25                                  ; the base line of the text (R25)
 4
--
-RCL 24
-ATEXT Z
-3
+-                                       ; ATEXT wants the bottom of the box: 4 rows below the base line
+RCL 24                                  ; the column (R24)
+ATEXT Z                                 ; written in the standardFont (GRFNT 21); X = the next column
+3                                       ; and the room of the AGRAPH symbol it replaces, so the text after it stays in place
 +
-STO 24
+STO 24                                  ; the next column
 RTN
 LBL 50                  ; 2 first quarter
-"ѝ"
-RCL 25
+"ѝ"                                     ; the firmware's glyph: the phase first quarter (U+045D, black = the shadow)
+RCL 25                                  ; the base line of the text (R25)
 4
--
-RCL 24
-ATEXT Z
-3
+-                                       ; ATEXT wants the bottom of the box: 4 rows below the base line
+RCL 24                                  ; the column (R24)
+ATEXT Z                                 ; written in the standardFont (GRFNT 21); X = the next column
+3                                       ; and the room of the AGRAPH symbol it replaces, so the text after it stays in place
 +
-STO 24
+STO 24                                  ; the next column
 RTN
 LBL 51                  ; 3 waxing gibbous
-"ў"
-RCL 25
+"ў"                                     ; the firmware's glyph: the phase waxing gibbous (U+045E, black = the shadow)
+RCL 25                                  ; the base line of the text (R25)
 4
--
-RCL 24
-ATEXT Z
-3
+-                                       ; ATEXT wants the bottom of the box: 4 rows below the base line
+RCL 24                                  ; the column (R24)
+ATEXT Z                                 ; written in the standardFont (GRFNT 21); X = the next column
+3                                       ; and the room of the AGRAPH symbol it replaces, so the text after it stays in place
 +
-STO 24
+STO 24                                  ; the next column
 RTN
 LBL 52                  ; 4 full Moon
-"џ"
-RCL 25
+"џ"                                     ; the firmware's glyph: the phase full Moon (U+045F, black = the shadow)
+RCL 25                                  ; the base line of the text (R25)
 4
--
-RCL 24
-ATEXT Z
-3
+-                                       ; ATEXT wants the bottom of the box: 4 rows below the base line
+RCL 24                                  ; the column (R24)
+ATEXT Z                                 ; written in the standardFont (GRFNT 21); X = the next column
+3                                       ; and the room of the AGRAPH symbol it replaces, so the text after it stays in place
 +
-STO 24
+STO 24                                  ; the next column
 RTN
 LBL 53                  ; 5 waning gibbous
-"Ѡ"
-RCL 25
+"Ѡ"                                     ; the firmware's glyph: the phase waning gibbous (U+0460, black = the shadow)
+RCL 25                                  ; the base line of the text (R25)
 4
--
-RCL 24
-ATEXT Z
-3
+-                                       ; ATEXT wants the bottom of the box: 4 rows below the base line
+RCL 24                                  ; the column (R24)
+ATEXT Z                                 ; written in the standardFont (GRFNT 21); X = the next column
+3                                       ; and the room of the AGRAPH symbol it replaces, so the text after it stays in place
 +
-STO 24
+STO 24                                  ; the next column
 RTN
 LBL 55                  ; 7 waning crescent
-"Ѣ"
-RCL 25
+"Ѣ"                                     ; the firmware's glyph: the phase waning crescent (U+0462, black = the shadow)
+RCL 25                                  ; the base line of the text (R25)
 4
--
-RCL 24
-ATEXT Z
-3
+-                                       ; ATEXT wants the bottom of the box: 4 rows below the base line
+RCL 24                                  ; the column (R24)
+ATEXT Z                                 ; written in the standardFont (GRFNT 21); X = the next column
+3                                       ; and the room of the AGRAPH symbol it replaces, so the text after it stays in place
 +
-STO 24
+STO 24                                  ; the next column
 RTN
 LBL 16                  ; PSYB 16: columns shared by the 12-row symbols (called by PSYB x2)
 11111110#2
@@ -9472,16 +9464,16 @@ RTN
 LBL 50                  ; the table of each body: 50 Sun, 51-54 the planets
 INDEX "CSU"
 RTN
-LBL 51
+LBL 51                  ; the table of Venus (XEQ IND from TGET's cubic part)
 INDEX "CVE"
 RTN
-LBL 52
+LBL 52                  ; the table of Mars (XEQ IND from TGET's cubic part)
 INDEX "CMA"
 RTN
-LBL 53
+LBL 53                  ; the table of Jupiter (XEQ IND from TGET's cubic part)
 INDEX "CJU"
 RTN
-LBL 54
+LBL 54                  ; the table of Saturn (XEQ IND from TGET's cubic part)
 INDEX "CSA"
 RTN
 LBL 60                  ; CAUT: X = JD outside the tables: loads DATA/ALCyyyy.d47 of its year (CLD),
@@ -9608,7 +9600,7 @@ SF ‘IGN1ER’                             ; a missing file must not stop DEL47
 READP                                   ; load it (it takes no memory until now)
 FC?C ‘IGN1ER’                           ; not read?
 GTO 08                                  ; yes: say where the folder goes; nothing is deleted
-LBL 01
+LBL 01                                  ; UNI47 in memory (found or just loaded)
 XEQ "UNI47"                             ; UNI47: it deletes this program too, then itself; DELP drops the return stack, so it never comes back here
 LBL 08                                  ; UNI47 not found: the folder ALMA47 is not in PROGRAMS on the disk
 "NO PROGRAMS/ALMA47 FOLDER"             ; the message

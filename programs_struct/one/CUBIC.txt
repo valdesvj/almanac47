@@ -243,16 +243,16 @@ RTN
 LBL 50                                  ; the table of each body: 50 Sun, 51-54 the planets
 INDEX "CSU"
 RTN
-LBL 51
+LBL 51                                  ; the table of Venus (XEQ IND from TGET's cubic part)
 INDEX "CVE"
 RTN
-LBL 52
+LBL 52                                  ; the table of Mars (XEQ IND from TGET's cubic part)
 INDEX "CMA"
 RTN
-LBL 53
+LBL 53                                  ; the table of Jupiter (XEQ IND from TGET's cubic part)
 INDEX "CJU"
 RTN
-LBL 54
+LBL 54                                  ; the table of Saturn (XEQ IND from TGET's cubic part)
 INDEX "CSA"
 RTN
 LBL 60                                  ; CAUT: X = JD outside the tables: loads DATA/ALCyyyy.d47 of its year (CLD),

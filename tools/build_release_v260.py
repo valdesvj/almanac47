@@ -38,6 +38,7 @@ import build_release_v230 as V                                                # 
 import build_disk47 as B                                                      # noqa: E402
 import c47struct as C                                                         # noqa: E402
 import fwglyphs47 as FW                                                        # noqa: E402
+import heads_v260 as H                                                        # noqa: E402
 sys.path.insert(0, os.path.join(HERE, 'almanac'))
 import cubic47                                                                # noqa: E402
 import json                                                                   # noqa: E402
@@ -271,19 +272,8 @@ def one(L, comments=False):
 def p47u():
     """v2.5.0's C47 ALMA47.p47u with the KEYC steps, its header and comments for v2.6.0"""
     src = open(os.path.join(PREV, 'c47', 'p47u', 'ALMA47.p47u'), encoding='utf-8').read()
-    src = replace(src, (
-        ('@ Version: 2.5.0', '@ Version: 2.6.0'),
-        ('@ Tested:  C47 firmware (PC simulator): installed by INST47',
-         '@ Tested:  one file for the C47 and the R47: VERS gives the model, the arrow codes (tests/test_one_keys.py)\n'
-         '@ Tested:  the cubic tables of CLD against the series, the switch of year, C47 firmware (tests/test_one_cubic.py)\n'
-         '@ Tested:  C47 firmware (PC simulator): installed by INST47'),
-        ('@ The other keys as v2.2.0: + menu, up / down arrow one hour, 9 SNAP, 0 on the menu ends.',
-         '@ The other keys as v2.2.0: + menu, up / down arrow one hour, 9 SNAP, 0 on the menu ends.\n'
-         '@ The arrows are where each keyboard has them: KEY? gives the key\'s place, and the R47 has its arrows one row\n'
-         '@ lower (up 61, down 71) than the C47 (51, 61). After each key read KEYC ("N08") asks VERS for the model\n'
-         '@ ("R47 ..." on an R47) and turns the R47 arrows into the C47 codes: one file for both.'),
-        ), 'p47u')
     L = FW.alma47(cubic(one(src.rstrip('\n').split('\n'), comments=True), comments=True))
+    L = H.head(FW.notes(L, 40), H.ALMA47)          # the v2.6.0 header, comments on the glyph bodies
     d = [i for i, l in enumerate(L) if l.startswith('LBL "DEL47"')]
     assert len(d) == 1, 'p47u: no DEL47'
     return L[:d[0]] + B.commented(B.del47_check(B.FOLDER + '/'))
@@ -429,8 +419,13 @@ def c47_r47():
         write(os.path.join(ONE, 'p47u', name + '.p47u'), text[:-1] if text[-1] == '' else text)
     write(os.path.join(ONE, 'QUICKSTART.txt'), quickstart(sizes[MODEL]['ALMA47'][1]).rstrip('\n').split('\n'))
     mu = FW.disc_shadow(FW.moon47(open(os.path.join(PREV, 'c47', 'p47u', 'MOON47.p47u'), encoding='utf-8').read().rstrip('\n').split('\n')))
+    mu = [l.replace('; 68 routine 68 (called 2 times)', '; 68 the hours to add for LT: TZ (R07) x TZLT (R11), 0 when the '
+                    'times are in UT (called 2 times)') for l in H.head(FW.notes(mu), H.MOON47)]
     assert B.strip_p47u(mu) == moon, 'p47u/MOON47.p47u is not the .p47'
     write(os.path.join(ONE, 'p47u', 'MOON47.p47u'), mu)
+    ni = H.head(H.matrix_notes(lines(os.path.join(ROOT, 'build', 'forum', 'NAVINIT.p47u'))), H.NAVINIT)
+    assert B.strip_p47u(ni) == lines(B.INIT['NAVINIT']), 'p47u/NAVINIT.p47u is not NAVINIT FAST'
+    write(os.path.join(ONE, 'p47u', 'NAVINIT.p47u'), ni)
 
 
 def f42run(txt):
@@ -483,7 +478,7 @@ def zips():
             [(j(c0, n), 'listings/' + n) for n in ('NAVINIT_FAST.txt',)] +
             [(j(ONE, n), n) for n in ('QUICKSTART.txt', 'ALMA47_LABELS.txt')] +
             [(j(ONE, 'p47u', n + '.p47u'), 'p47u/%s.p47u' % n) for n in ('INST47', 'ALMA47', 'UNI47', 'MOON47')] +
-            [(j(forum, n), 'p47u/' + n) for n in ('NAVINIT.p47u',)] +
+            [(j(ONE, 'p47u', 'NAVINIT.p47u'), 'p47u/NAVINIT.p47u')] +
             common + [(V.MANUAL, os.path.basename(V.MANUAL))]),
         'Almanac47_DM42_C47firmware_v%s.zip' % VERSION: ('Almanac47_DM42_C47', [
             (j(DM42, n), n) for n in ('NAVLITTLE.p47', 'NAVLITTLE.txt', 'MOON47.p47', 'MOON47.txt', 'README_DM42.txt')] +

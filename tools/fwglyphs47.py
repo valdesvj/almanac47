@@ -210,3 +210,54 @@ def disc_shadow(L):
     L[i + 15] = L[i + 15].replace('X<Y?', 'X≥Y?', 1)
     L.insert(i + 6, re.match(r'\s*', L[i + 5]).group(0) + 'CHS')
     return L
+
+
+PHASE_NAMES = ('new Moon', 'waxing crescent', 'first quarter', 'waxing gibbous', 'full Moon', 'waning gibbous',
+               'last quarter', 'waning crescent')
+
+
+def glyph_name(ch):
+    """a glyph's name for the comments: the phases U+045B-0462 of the firmware, else the Unicode name"""
+    import unicodedata
+    k = ord(ch) - 0x45B
+    if 0 <= k < 8:
+        return 'the phase %s (U+%04X, black = the shadow)' % (PHASE_NAMES[k], ord(ch))
+    return '%s (U+%04X)' % (unicodedata.name(ch, 'glyph').lower(), ord(ch))
+
+
+def _note(line, text, col):
+    if ' ;' in line or not line.strip():
+        return line
+    return line.rstrip().ljust(max(col, len(line.rstrip()) + 2)) + '; ' + text
+
+
+def notes(L, col=24):
+    """p47u lines: comments on the lines of the glyph bodies (atext_body) and of the Moon disc's black = the shadow
+    (disc_shadow) that have none. Only comments: the steps stay (B.strip_p47u gives the same listing)."""
+    L = list(L)
+    S = [step(l) for l in L]
+    chars = set(G.FW.values())
+    for i in range(len(S) - 9):
+        s = S[i]
+        if not (s and len(s) == 3 and s[0] == s[2] == '"' and s[1] in chars):
+            continue
+        r, c = S[i + 1], S[i + 4]
+        if not (r and r.startswith('RCL ') and S[i + 2:i + 4] == ['4', '-'] and c and c.startswith('RCL ')
+                and S[i + 5] == 'ATEXT Z' and S[i + 7] == '+' and S[i + 8] == 'STO ' + c[4:]):
+            continue
+        for k, t in ((0, 'the firmware\'s glyph: ' + glyph_name(s[1])),
+                     (1, 'the base line of the text (R%s)' % r[4:]),
+                     (3, 'ATEXT wants the bottom of the box: 4 rows below the base line'),
+                     (4, 'the column (R%s)' % c[4:]),
+                     (5, 'written in the standardFont (GRFNT 21); X = the next column'),
+                     (6, 'and the room of the AGRAPH symbol it replaces, so the text after it stays in place'),
+                     (8, 'the next column')):
+            L[i + k] = _note(L[i + k], t, col)
+    for i in range(1, len(S) - 1):
+        if S[i] == 'CHS' and S[i - 1] == 'COS' and S[i + 1] == 'X=0?' and i > 4 and S[i - 5] == '29.530589':
+            L[i] = _note(L[i], 'v2.6.0: black = the shadow, as the firmware\'s phase glyphs: the dark part at the age a '
+                               'is the lit part at a + half a lunation (the cosine changes sign)', col)
+        if S[i] == 'X≥Y?' and S[i - 3:i] == ['29.530589', '2', '÷']:
+            L[i] = _note(L[i], 'and the dark side is on the other hand: it flips when the age is below half a lunation',
+                         col)
+    return L

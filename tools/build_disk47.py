@@ -174,7 +174,7 @@ def del47_check(pfx):
             (IGN, 'a missing file must not stop DEL47 with an error'),
             ('READP', 'load it (it takes no memory until now)'),
             (IGN_FAILED, 'not read?'), ('GTO 08', 'yes: say where the folder goes; nothing is deleted'),
-            ('LBL 01', None),
+            ('LBL 01', 'UNI47 in memory (found or just loaded)'),
             ('XEQ "UNI47"', 'UNI47: it deletes this program too, then itself; DELP drops the return stack, so it never comes back here'),
             ('LBL 08', 'UNI47 not found: the folder ALMA47 is not in PROGRAMS on the disk'),
             ('"%s"' % NOFOLDER, 'the message'), ('RTN', None), ('END', 'the end of DEL47')]
@@ -227,7 +227,8 @@ def inst47_p47u(pfx, version, check=False):
              13: 'the file of the 27 programs of ALMA47 and DEL47', 14: 'load them all at once (one .p47, many ENDs)',
              15: 'the message left in X', 16: 'delete the installer itself: DELP of the running program stops it',
              17: 'ALMA47 found in memory', 18: 'the message: remove it first', 19: 'stop'}
-    head = ['@ Index:   Installer of Almanac 47 (ALMA47) from the folder PROGRAMS/%s' % pfx.rstrip('/')] + \
+    head = [('@ Index:   Installer of Almanac 47 (ALMA47) from the folder PROGRAMS/%s' % pfx.rstrip('/')) if FULL
+            else '@ Index:   Installer of Almanac 47 from PROGRAMS/ALMA47'] + \
            [h % version if '%s' in h else h for h in HEAD] + [
         '@ Input:   PROGRAMS/%s with ALMA47.p47, NAVINIT.p47%s (the folder of the zip)' % (pfx.rstrip('/'), ', NAVFULL.p47' if FULL else ''),
         '@ Output:  X "ALMA47 READY: XEQ ALMA47"; in memory the 27 programs of ALMA47, DEL47 and the matrices of NAVINIT',
@@ -267,7 +268,8 @@ def uni47_p47u(names, progs, version):
         i += 2
     notes[i] = 'the message left in X'
     notes[i + 1] = 'delete UNI47 itself: DELP of the running program stops it'
-    head = ['@ Index:   Uninstaller of Almanac 47 (ALMA47): every program and variable of it'] + \
+    head = ['@ Index:   Uninstaller of Almanac 47 (ALMA47): every program and variable of it' if FULL
+            else '@ Index:   Uninstaller of Almanac 47: its programs and variables'] + \
            [h % version if '%s' in h else h for h in HEAD] + [
         '@ Input:   none (XEQ "DEL47", or after v2.4.0 load this file by hand and XEQ "UNI47")',
         '@ Output:  X "ALMA47 DELETED"; your programs, the numbered registers and the flags are not touched',

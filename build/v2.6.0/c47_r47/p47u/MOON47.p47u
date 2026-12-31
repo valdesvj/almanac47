@@ -1,47 +1,44 @@
 @ Index:   Moon phase, age and the next phases
 @ Author:  Victor Valdes
-@ Version: 2.4.0
+@ Version: 2.6.0
 @ Source:  https://github.com/valdesvj/almanac47
-@ Tested:  C47 simulator (python/c47sim.py) only: the page pixel for pixel v2.2.0 (16 dates 2000-2050, time zones,
-@ Tested:  north and south), the stack (4 levels) and LASTx kept, R00-R06 / R66-R99 kept, R07-R65 cleared
+@ Needs:   a C47 / R47 firmware from 22 Dec 2026 on (the Moon phase glyphs U+045B-0462 of the standardFont),
+@          ATEXT and the STRUCT commands
+@ Tested:  C47 simulator (python/c47sim.py): the page pixel for pixel v2.5.0 but the disc and the symbols (black =
+@          the shadow now), 16 dates 2000-2050, time zones, north and south; the stack (4 levels) and LASTx kept,
+@          R00-R06 / R66-R99 kept, R07-R65 cleared; Free42 and the DM42 builds the same pixels; on a DM42n
 @ Input:   none: the date and time from the clock (UT; for a clock on local time UT+4: 4 STO 'TZ')
-@ Output:  the page as v2.2.0 (clock 03-10-2026 12:00 UT: LAST QUARTER, 51 % lit, age 22.4 days, HP 59.2', SD 16.1')
+@ Output:  the page (clock 03-10-2026 12:00 UT: LAST QUARTER, 51 % lit, age 22.4 days, HP 59.2', SD 16.1')
 @
 @ ---- What it is ----
-@ MOON47 shows the Moon's phase for now, from the calculator's clock: the Moon drawn as it looks, the part lit (%),
-@ its age in days, its horizontal parallax HP and semi-diameter SD (for sextant work), and the dates and times (UT)
-@ of the next new Moon, first quarter, full Moon and last quarter with their symbols. It uses 20 terms of Meeus'
-@ Astronomical Algorithms ch. 47: the phases within about 4 minutes, HP within 0.03'.
+@ MOON47 shows the Moon's phase for now, from the calculator's clock: the Moon drawn as it looks (black = the
+@ shadow, as the firmware's phase glyphs), the part lit (%), its age in days, its horizontal parallax HP and
+@ semi-diameter SD (for sextant work), and the dates and times of the next new Moon, first quarter, full Moon and
+@ last quarter, with the eight phase symbols and today's one inverted. It uses the 20 largest terms of the Moon
+@ (Meeus, Astronomical Algorithms ch. 47): the phase times within about 4 minutes, HP within 0.03'.
 @
 @ ---- How to use it ----
-@ Load MOON47 and press XEQ MOON47. It asks nothing: it reads the date and time from the clock as UT. If your clock
-@ is on local time, tell it the zone once: 4 STO "TZ" for a clock on UT+4 (TZ stays for the next runs).
-@   +/-        turns the picture to the view from the southern hemisphere
+@ Load MOON47 and XEQ 'MOON47'. It asks nothing: it reads the date and time from the clock as UT. If your clock is
+@ on local time, store the zone once: 4 STO "TZ" for a clock on UT+4 (TZ stays for the next runs).
+@   0          turns the picture to the view from the south, and back
+@   +/-        the clock line and the next phases in UT or in LT = UT + TZ (the variable TZLT keeps the choice)
 @   any other key ends
-@ Example: clock 03-10-2026 12:00 UT: LAST QUARTER, 51 % lit, age 22.4 days, HP 59.2', SD 16.1'.
 @
 @ ---- What it changes on your calculator ----
-@ Your stack (all 8 levels) and LASTx are given back at the end (LocR 9 / STOS, the trick from the SwissMicros
-@ forum). It uses the registers R07-R65 and clears only those: R00-R06 and R66-R99 stay yours. Its work matrices
-@ M7T, M7C, M7A, M7V, M7W stay (M7T and M7C set to 0 at the end); the variable TZ stays if you made it.
-@ It needs no other program and no NAVINIT.
+@ Your stack and LASTx are given back at the end (LocR 9 / STOS, the trick from the SwissMicros forum). It uses the
+@ registers R07-R65 and clears only those: R00-R06 and R66-R99 stay yours. Its work matrices M7T, M7C, M7A, M7V, M7W
+@ stay (M7T and M7C set to 0 at the end); TZ and TZLT stay. It needs no other program: not ALMA47, not NAVINIT.
 @
 @ ---- Programs and labels ----
-@ One program, MOON47, with one global label (MOON47): the text printers and the phase symbols are local labels in
-@ it. Written with the STRUCT commands (IF / ELSE / ENDIF, DO / WHILE / ENDDO, REPEAT / UNTIL, no GTO) and ATEXT;
-@ it needs a C47 / R47 firmware with them (00.109.05.00a0.ALPHA of 5 Oct 2026 or later).
+@ One program, MOON47, with one global label; every routine is a local label with a comment. The disc is drawn
+@ column by column with two AGRAPH words (LBL 01-04); the text and the phase symbols are written with ATEXT in
+@ GRFNT 21 (LBL 25, 26, 41 and the symbol table LBL 48-55: one firmware glyph each). Written with the STRUCT
+@ commands (no GTO).
 @
 @ ---- Technical notes ----
-@ 2.4.0: unchanged. 2.3.0: +/- UT or LT. 2.2.2: the disc drawn with two AGRAPH words a column (the outline and the lit part merged, each half one word
-@ 2^(b+1) - 2^a): the page in about 21 000 steps instead of 30 000 (3.6 s instead of 5.1 s), the same pixels.
-@ As MOON47 v2.2.0, and:
-@   - your stack (X ... D with the 8-level stack) and LASTx are as before XEQ 'MOON47' when it ends (LocR 9,
-@     STOS R.00 / RCLS R.00, from the SwissMicros forum);
-@   - it uses the registers R07-R65 and clears only those when it ends (R-CLR 7.59): R00-R06 and R66-R99 stay yours.
-@ Keys: 0 turns the picture to the view from the south, +/- shows the times in UT or in LT = UT + TZ (the variable
-@ TZLT keeps the choice), any other key ends. Its work matrices M7T, M7C, M7A, M7V,
-@ M7W as v2.2.0 (M7T, M7C set to 0 at the end; TZ stays).
-@ Needs a C47 / R47 firmware with ATEXT and the STRUCT commands (00.109.05.00a0.ALPHA of 5 Oct 2026 or later).
+@ 2.6.0: the phase symbols are the firmware's glyphs (ATEXT, no AGRAPH bitmaps) and the disc follows them: black is
+@ the shadow (the cosine of the age changes sign, LBL 03). 2.3.0: +/- UT or LT. 2.2.2: the disc with two AGRAPH
+@ words a column (each half one word 2^(b+1) - 2^a): the page in about 21 000 steps instead of 30 000.
 @
 LBL 01                  ; 01 a run of rows (Y = a, X = b, |y| from the centre) into the column: the outline [R45, R49] or the lit part (b = R49: R45 = the lower start; an inner part: 04) (called 3 times)
 STO 49
@@ -129,7 +126,7 @@ RCL 28
 360
 ×
 COS
-CHS
+CHS                     ; v2.6.0: black = the shadow, as the firmware's phase glyphs: the dark part at the age a is the lit part at a + half a lunation (the cosine changes sign)
 X=0?
 1E-30
 STO 30
@@ -139,7 +136,7 @@ RCL 28
 29.530589
 2
 ÷
-X≥Y?
+X≥Y?                    ; and the dark side is on the other hand: it flips when the age is below half a lunation
 XEQ 34
 RCL 32
 X≠0?
@@ -751,15 +748,15 @@ X<>Y
 X<>Y
 RTN
 LBL 50                  ; XEQ IND table: the eight phase symbols (characters 0-7) - 2 first quarter
-"ѝ"
-RCL 35
+"ѝ"                     ; the firmware's glyph: the phase first quarter (U+045D, black = the shadow)
+RCL 35                  ; the base line of the text (R35)
 4
--
-RCL 34
-ATEXT Z
-3
+-                       ; ATEXT wants the bottom of the box: 4 rows below the base line
+RCL 34                  ; the column (R34)
+ATEXT Z                 ; written in the standardFont (GRFNT 21); X = the next column
+3                       ; and the room of the AGRAPH symbol it replaces, so the text after it stays in place
 +
-STO 34
+STO 34                  ; the next column
 RTN
 LBL 28                  ; 28 Z row, Y column, X value -> R35, R34, R38 (called 4 times)
 STO 38
@@ -811,7 +808,7 @@ IF 11
 ENDIF 11
 DROP
 RTN
-LBL 68                  ; 68 routine 68 (called 2 times)
+LBL 68                  ; 68 the hours to add for LT: TZ (R07) x TZLT (R11), 0 when the times are in UT (called 2 times)
 RCL 07
 RCL× 11
 RTN
@@ -1345,81 +1342,81 @@ RCL 35
 RCL 34
 RTN
 LBL 48                  ; 0 new Moon
-"ћ"
-RCL 35
+"ћ"                     ; the firmware's glyph: the phase new Moon (U+045B, black = the shadow)
+RCL 35                  ; the base line of the text (R35)
 4
--
-RCL 34
-ATEXT Z
-3
+-                       ; ATEXT wants the bottom of the box: 4 rows below the base line
+RCL 34                  ; the column (R34)
+ATEXT Z                 ; written in the standardFont (GRFNT 21); X = the next column
+3                       ; and the room of the AGRAPH symbol it replaces, so the text after it stays in place
 +
-STO 34
+STO 34                  ; the next column
 RTN
 LBL 55                  ; 7 waning crescent
-"Ѣ"
-RCL 35
+"Ѣ"                     ; the firmware's glyph: the phase waning crescent (U+0462, black = the shadow)
+RCL 35                  ; the base line of the text (R35)
 4
--
-RCL 34
-ATEXT Z
-3
+-                       ; ATEXT wants the bottom of the box: 4 rows below the base line
+RCL 34                  ; the column (R34)
+ATEXT Z                 ; written in the standardFont (GRFNT 21); X = the next column
+3                       ; and the room of the AGRAPH symbol it replaces, so the text after it stays in place
 +
-STO 34
+STO 34                  ; the next column
 RTN
 LBL 52                  ; 4 full Moon
-"џ"
-RCL 35
+"џ"                     ; the firmware's glyph: the phase full Moon (U+045F, black = the shadow)
+RCL 35                  ; the base line of the text (R35)
 4
--
-RCL 34
-ATEXT Z
-3
+-                       ; ATEXT wants the bottom of the box: 4 rows below the base line
+RCL 34                  ; the column (R34)
+ATEXT Z                 ; written in the standardFont (GRFNT 21); X = the next column
+3                       ; and the room of the AGRAPH symbol it replaces, so the text after it stays in place
 +
-STO 34
+STO 34                  ; the next column
 RTN
 LBL 54                  ; 6 last quarter
-"ѡ"
-RCL 35
+"ѡ"                     ; the firmware's glyph: the phase last quarter (U+0461, black = the shadow)
+RCL 35                  ; the base line of the text (R35)
 4
--
-RCL 34
-ATEXT Z
-3
+-                       ; ATEXT wants the bottom of the box: 4 rows below the base line
+RCL 34                  ; the column (R34)
+ATEXT Z                 ; written in the standardFont (GRFNT 21); X = the next column
+3                       ; and the room of the AGRAPH symbol it replaces, so the text after it stays in place
 +
-STO 34
+STO 34                  ; the next column
 RTN
 LBL 51                  ; 3 waxing gibbous
-"ў"
-RCL 35
+"ў"                     ; the firmware's glyph: the phase waxing gibbous (U+045E, black = the shadow)
+RCL 35                  ; the base line of the text (R35)
 4
--
-RCL 34
-ATEXT Z
-3
+-                       ; ATEXT wants the bottom of the box: 4 rows below the base line
+RCL 34                  ; the column (R34)
+ATEXT Z                 ; written in the standardFont (GRFNT 21); X = the next column
+3                       ; and the room of the AGRAPH symbol it replaces, so the text after it stays in place
 +
-STO 34
+STO 34                  ; the next column
 RTN
 LBL 53                  ; 5 waning gibbous
-"Ѡ"
-RCL 35
+"Ѡ"                     ; the firmware's glyph: the phase waning gibbous (U+0460, black = the shadow)
+RCL 35                  ; the base line of the text (R35)
 4
--
-RCL 34
-ATEXT Z
-3
+-                       ; ATEXT wants the bottom of the box: 4 rows below the base line
+RCL 34                  ; the column (R34)
+ATEXT Z                 ; written in the standardFont (GRFNT 21); X = the next column
+3                       ; and the room of the AGRAPH symbol it replaces, so the text after it stays in place
 +
-STO 34
+STO 34                  ; the next column
 RTN
 LBL 49                  ; 1 waxing crescent
-"ќ"
-RCL 35
+"ќ"                     ; the firmware's glyph: the phase waxing crescent (U+045C, black = the shadow)
+RCL 35                  ; the base line of the text (R35)
 4
--
-RCL 34
-ATEXT Z
-3
+-                       ; ATEXT wants the bottom of the box: 4 rows below the base line
+RCL 34                  ; the column (R34)
+ATEXT Z                 ; written in the standardFont (GRFNT 21); X = the next column
+3                       ; and the room of the AGRAPH symbol it replaces, so the text after it stays in place
 +
-STO 34
+STO 34                  ; the next column
 RTN
 LBL 47                  ; 47 the new Moon before, when the one found is after now (called 1 time)
 RCL 27
