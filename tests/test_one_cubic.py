@@ -26,7 +26,7 @@ for p in ('tests', 'tools', 'python', os.path.join('python', 'native'), os.path.
 import c47sim, c47struct as C, c47astro as A, cubic47, navser47       # noqa: E402
 import test_navopt as T                                               # noqa: E402
 
-NEW = os.path.join(ROOT, 'build', 'v2.6.0', 'c47_r47', 'PROGRAMS', 'ALMA47')
+NEW = os.path.join(ROOT, 'build', 'v' + os.environ.get('REL', '2.6.1'), 'c47_r47', 'PROGRAMS', 'ALMA47')
 OLD = os.path.join(ROOT, 'build', 'v2.5.0', 'c47', 'PROGRAMS', 'ALMA47', 'ALMA47.txt')
 T47 = os.environ.get('C47T47', os.path.expanduser('~/opt/c43-vers/t47c47'))
 SER = navser47.SERIES

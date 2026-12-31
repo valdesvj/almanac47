@@ -32,8 +32,9 @@ S += [P('Almanac 47 v%s' % VERSION, title),
       P('What is new in v%s "%s"' % (VERSION, NAME), h2)] + B([
       '<b>One file for the C47 and the R47.</b> The R47 has its arrow keys one row lower than the C47. ALMA47 now finds '
       'the model itself (VERS: "C47 ..." or "R47 ..."; a C47 firmware from 20 Dec 2026 on) and reads the arrows '
-      'where they are: the same file on both, no R47 zip any more. A small routine, KEYC, does it after each key; it '
-      'stores nothing and keeps your stack.',
+      'where they are: the same file on both, no R47 zip any more. ALMA47 asks VERS once at its start (flag 16 set '
+      'on an R47); after each key a small routine, KEYC, gives the R47 arrows the C47 codes and keeps your stack '
+      '(v2.6.1; v2.6.0 ran VERS after every key).',
       '<b>One folder.</b> Everything is in the folder ALMA47: copy it into PROGRAMS on the calculator\'s disk, load '
       'PROGRAMS/ALMA47/INST47 and XEQ "INST47" (section 2). If the folder is not in PROGRAMS, INST47 and DEL47 say '
       '<b>NO PROGRAMS/ALMA47 FOLDER</b> and change nothing.',

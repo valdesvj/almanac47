@@ -8,16 +8,16 @@ KEY? gives a key's place, not its function, and the R47 has its arrows one row l
     down arrow   61    71          (71 on the C47: the shift key)
 
 VERS gives the model: in a program (firmware master 271a9310b, 20 Dec 2026, issue 689) it puts in X the text
-"C47 <release> SHA <commit>" or "R47 <release> SHA <commit>" (MODELTEXT, set when the firmware is built). KEYC
-looks for "R47" in it with aPOS: 0 at the start on an R47, -1 on a C47. (Before VERS: KTYP of key code 71, the shift
-key on a C47, type 11, the down arrow on an R47, type 12. VERS needs a firmware from 20 Dec 2026 on.)
+"C47 <release> SHA <commit>" or "R47 <release> SHA <commit>" (MODELTEXT, set when the firmware is built). ALMA47
+runs it once, at its start (START): "R47" found at position 0 with aPOS sets flag 16. (Before VERS: KTYP of key code
+71, the shift key on a C47, type 11, the down arrow on an R47, type 12. VERS needs a firmware from 20 Dec 2026 on.)
+v2.6.0 ran VERS in KEYC after every key; v2.6.1 runs it once a run, and KEYC on a C47 is FC? 16 RTN.
 
 One routine does it, KEYC (global label "N08", at the end of the program WPLS, N63): called right after each of the
-three key reads (ALMA47's menu, HORZ N04, WPLS N63), on an R47 it takes 10 off the key in R17 when it is 51, 61 or
-71 (x = key - 61 with x (x² - 100) = 0): the arrows get the C47 codes (61 -> 51, 71 -> 61) and XEQ 51 becomes 41,
-a key ALMA47 does not read (as XEQ on v2.5.0's R47 build). The model stays in its local registers (LocR: a routine
-called by XEQ has its own, so no other program could read one of ALMA47's), your stack is kept (STOS / RCLS), and
-nothing is stored between runs: the rest of ALMA47 is the C47 code, step for step.
+three key reads (ALMA47's menu, HORZ N04, WPLS N63), on an R47 (flag 16) it takes 10 off the key in R17 when it is
+51, 61 or 71 (x = key - 61 with x (x² - 100) = 0): the arrows get the C47 codes (61 -> 51, 71 -> 61) and XEQ 51
+becomes 41, a key ALMA47 does not read (as XEQ on v2.5.0's R47 build). Your stack is kept (LocR 8, STOS / RCLS):
+the rest of ALMA47 is the C47 code, step for step.
 
 From build/v2.4.0/c47/ALMA47.txt (the source of build_disk47.py) and build/v2.5.0/ (python3 tools/build_release_v250.py
 first; the manuals in build/manuals/ for the zips):
@@ -39,6 +39,7 @@ import build_disk47 as B                                                      # 
 import c47struct as C                                                         # noqa: E402
 import fwglyphs47 as FW                                                        # noqa: E402
 import heads_v260 as H                                                        # noqa: E402
+import words47 as W                                                           # noqa: E402
 sys.path.insert(0, os.path.join(HERE, 'almanac'))
 import cubic47                                                                # noqa: E402
 import json                                                                   # noqa: E402
@@ -51,7 +52,7 @@ def years():
     a, b = json.load(open(os.path.join(ROOT, 'python', 'native', 'fast_series.json')))['period'].split('-')
     return list(range(int(a), int(b) + 1))
 
-VERSION = '2.6.0'
+VERSION = '2.6.1'
 NAME = 'One File'
 PREV = os.path.join(ROOT, 'build', 'v2.5.0')
 SRC = os.path.join(ROOT, 'build', 'v2.4.0', 'c47', 'ALMA47.txt')
@@ -66,27 +67,22 @@ lines, write, replace = V.lines, V.write, V.replace
 # KEYC, put at the end of WPLS (after its REPEAT loop, which only RTN leaves), with its p47u comments
 KEYC = [('RTN', 'WPLS never comes here (its loop is left by RTN)'),
         ('LBL "N08"', 'KEYC - R17 the key just read: on an R47 its arrows (one row lower) get the C47 codes'),
-        ('LocR 09', 'the model in local registers: nothing stored after the RTN'),
-        ('STOS R.00', 'the stack kept (8 levels, R.00-R.07)'),
-        ('VERS', 'the model: "C47 ..." or "R47 ..." (the release and the commit after it)'),
-        ('STO R.08', None),
-        ('"R47"', None),
-        ('αPOS R.08', 'where "R47" is in it: 0 on an R47 (the first characters), -1 on a C47'),
+        ('FC? 16', 'a C47 (flag 16 clear: ALMA47 ran VERS once at its start): the key stays as it is'),
+        ('RTN', None),
+        ('LocR 08', 'an R47: the stack kept in local registers (8 levels, R.00-R.07), nothing stored after the RTN'),
+        ('STOS R.00', None),
+        ('RCL 17', None),
+        ('61', None),
+        ('-', 'x = the key - 61: -10, 0 or 10 for its keys 51 (XEQ), 61 (up), 71 (down), and only for them'),
+        ('ENTER', None),
+        ('x²', None),
+        ('100', None),
+        ('-', None),
+        ('×', 'x (x² - 100)'),
         ('X=0?', None),
-        ('IF 02', 'an R47: its keys 51 (XEQ), 61 (up), 71 (down) are 10 less: 41 (no key ALMA47 reads), 51, 61'),
-        ('  RCL 17', None),
-        ('  61', None),
-        ('  -', 'x = the key - 61: -10, 0 or 10 for those three keys, and only for them'),
-        ('  ENTER', None),
-        ('  x²', None),
-        ('  100', None),
-        ('  -', None),
-        ('  ×', 'x (x² - 100)'),
-        ('  X=0?', None),
-        ('  IF 03', None),
-        ('    10', None),
-        ('    STO- 17', 'the C47 code'),
-        ('  ENDIF 03', None),
+        ('IF 02', 'one of those three keys: 10 less, 41 (no key ALMA47 reads), 51, 61'),
+        ('  10', None),
+        ('  STO- 17', 'the C47 code'),
         ('ENDIF 02', None),
         ('RCLS R.00', 'the stack back'),
         ('RTN', None)]
@@ -121,7 +117,14 @@ START = [('FS? 13', 'a cubic table of the last run in memory: out (a file delete
          ('CF \'IGN1ER\'', None), ('ENDIF', None),
          ('CF 13', 'no cubic table yet: the first date of a year loads DATA/ALCyyyy.d47 when it is there (CAUT)'),
          ('SF 15', 'the automatic choice: the cubic tables when their file is on the disk, else the series'),
-         ('0', None), ('STO "ALY"', 'no year tried yet in this run'), ('DROP', None)]
+         ('0', None), ('STO "ALY"', 'no year tried yet in this run'), ('DROP', None),
+         ('CF 16', 'the model, once a run: flag 16 set on an R47 (KEYC gives its arrows the C47 codes)'),
+         ('VERS', '"C47 <release> SHA <commit>" or "R47 ..."'),
+         ('STO 17', 'R17 for a moment (KEY? 17 writes it before its first use)'),
+         ('"R47"', None),
+         ('αPOS 17', 'where "R47" is in it: 0 on an R47 (the first characters), -1 on a C47'),
+         ('X=0?', None),
+         ('SF 16', 'an R47')]
 # the status letter on each screen: "C" when a cubic file is in memory (flag 13), "T" the TBL tables (the Moon from them,
 # flag 11)
 STATUS = [('N01', 'LBL 09'), ('N04', 'LBL 17'), ('N06', 'LBL 09'), ('N61', 'LBL 12'), ('N62', 'LBL 06')]
@@ -273,7 +276,12 @@ def p47u():
     """v2.5.0's C47 ALMA47.p47u with the KEYC steps, its header and comments for v2.6.0"""
     src = open(os.path.join(PREV, 'c47', 'p47u', 'ALMA47.p47u'), encoding='utf-8').read()
     L = FW.alma47(cubic(one(src.rstrip('\n').split('\n'), comments=True), comments=True))
-    L = H.head(FW.notes(L, 40), H.ALMA47)          # the v2.6.0 header, comments on the glyph bodies
+    L = H.head(FW.notes(L, 40), H.ALMA47)
+    k = L.index(next(l for l in L if l.startswith('LBL "ALMA47"')))
+    for j, note in enumerate(('your stack and LASTx kept: 9 local registers, R.00-R.07 the stack (STOS), R.08 LASTx',
+                              None, None, 'given back by RCLS R.00 and R.08 at the end')):
+        if note and ' ;' not in L[k + 1 + j]:
+            L[k + 1 + j] = L[k + 1 + j].ljust(24) + '; ' + note          # the v2.6.0 header, comments on the glyph bodies
     d = [i for i, l in enumerate(L) if l.startswith('LBL "DEL47"')]
     assert len(d) == 1, 'p47u: no DEL47'
     return L[:d[0]] + B.commented(B.del47_check(B.FOLDER + '/'))
@@ -363,7 +371,7 @@ def labels():
     lab[0], lab[1] = head, '=' * len(head)
     i = [k for k, l in enumerate(lab) if l.startswith('N63      WPLS')]
     assert len(i) == 1, 'ALMA47_LABELS: no N63 line'
-    lab.insert(i[0] + 1, 'N08      KEYC    (in WPLS) after each key read: the R47 arrows get the C47 codes (VERS), the stack kept')
+    lab.insert(i[0] + 1, 'N08      KEYC    (in WPLS) after each key read: the R47 arrows get the C47 codes (flag 16, VERS at the start), the stack kept')
     i = [k for k, l in enumerate(lab) if l.startswith('N49      TGET')]
     assert len(i) == 1, 'ALMA47_LABELS: no N49 line'
     lab[i[0]] = ('N49      TGET    almanac tables: the cubic tables of CLD (Sun, planets, Aries), the Chebyshev tables of TBL; '
@@ -499,10 +507,26 @@ def zips():
         print('  %s: %d files' % (os.path.relpath(z_, ROOT), len(entries)))
 
 
+def words():
+    """the p47u files without the words res/PROGRAMS refuses (tools/words47.py): comments and headers only"""
+    d = os.path.join(ONE, 'p47u')
+    for n in sorted(os.listdir(d)):
+        f = os.path.join(d, n)
+        L = lines(f)
+        C = W.clean(L)
+        assert B.strip_p47u(C) == B.strip_p47u(L), '%s: words47 changed a step' % n
+        left = W.check(C)
+        if left:
+            raise SystemExit('%s: refused words left (add them to tools/words47.py PHRASES):\n%s'
+                             % (n, '\n'.join('  %d: %s   %s' % (k, w, l.strip()[:110]) for k, w, l in left)))
+        write(f, C)
+
+
 def main():
     if not os.path.isdir(PREV):
         raise SystemExit('no %s: python3 tools/build_release_v250.py first' % os.path.relpath(PREV, ROOT))
     c47_r47()
+    words()
     others()
     if not os.path.exists(V.MANUAL) or not os.path.exists(V.MANUAL_F42) or not os.path.exists(os.path.join(ROOT, NOTES)):
         print('  no zips: the manuals (tools/generators/build_manual.py, build_port_manuals.py) and %s first' % NOTES)
