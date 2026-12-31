@@ -89,6 +89,8 @@ and change nothing.
 - `tests/test_ephem.py`: FULL, FAST, the cubic tables and TBL against JPL DE421 with ERFA.
 - `REL=2.6.0 tests/test_disk47.py --release` (C47 firmware): INST47, a second INST47 refused, every page, DEL47
   leaves nothing; no folder `PROGRAMS/ALMA47`: INST47 and DEL47 say so.
-- Not yet on a real calculator: please report any problem.
+- On a DM42n with the C47 firmware (master 517756df, 29 Dec 2026): INST47 from the folder, the header with C (the
+  files in `DATA`), every view in well under a minute, MOON47. The R47 keys are tested in the R47 firmware (PC
+  build) only: please report any problem on an R47.
 
 Build: `python3 tools/build_release_v260.py` (after `build_release_v250.py`; the manuals in `build/manuals/`).

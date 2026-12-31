@@ -149,6 +149,8 @@ S += [P('2b. The cubic almanac tables (status C)', h2)] + B([
       'none).',
       '<b>Precision.</b> Checked against JPL DE421 with the IAU 2006/2000A precession-nutation (ERFA), 2 000 random times '
       'of 2026–2030 (tests/test_ephem.py). The Nautical Almanac prints to 0.1′:'])
+S += [pair('ALMF_preview.png', 'ALMF_series.png', 'with DATA/ALC2026.d47: C at the end of the header',
+           'the same moment without the file: S, the series of NAVINIT (Venus 0.1′ apart in the rounding)')]
 S += [prose_tbl([['Largest error (arcmin)', 'Sun', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Aries', 'Moon'],
                  ['cubic tables (C)', '0.011', '0.058', '0.028', '0.026', '0.054', '0.003', '0.089 *'],
                  ['NAVINIT FAST series (S)', '0.016', '0.082', '0.034', '0.022', '0.045', '0.002', '0.105'],
@@ -331,7 +333,7 @@ S += [PageBreak(), P('8. MOON47: the Moon phase', h2),
         'so it takes the date and time from the C47\'s clock.'),
       pair('MOON47.png', 'MOON47_south.png', '3 Oct 2026 12:00 UT, as seen from the north',
            'the same after 0: as seen from the south', where=DOCS)] + B([
-      '<b>The page:</b> the Moon as a disc (the lit part filled), the phase name, % lit, age in days, HP and SD, the '
+      '<b>The page:</b> the Moon as a disc (the shadow filled black, as the firmware\'s phase glyphs), the phase name, % lit, age in days, HP and SD, the '
       'next new Moon, first quarter, full Moon and last quarter (date and time UT), and the eight phase symbols with '
       'today\'s one inverted.',
       '<b>Keys:</b> 0 turns the picture to the view from the south and back (the latitude only turns the picture); '
